@@ -1,6 +1,6 @@
 # insurance-erp 기획서 (Overview)
 
-> 문서 버전: v0.9 · 작성일: 2026-11-16 · 수정일: 2026-12-11 · 작성: AA
+> 문서 버전: v0.10 · 작성일: 2026-11-16 · 수정일: 2026-12-11 · 작성: AA
 > 상태: 🟢 확정
 
 ---
@@ -162,8 +162,8 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 
 | 영역 | 후보 | 비고 |
 |---|---|---|
-| 언어/런타임 | Java 21 | workspace와 동일 |
-| 프레임워크 | Spring Boot 3.x, Spring Cloud (Gateway 등) | 버전은 설계 시 확정 |
+| 언어/런타임 | Java 21 | ADR 0006 |
+| 프레임워크 | Spring Boot 4.1.x, Spring Cloud 2025.1.x (Gateway 등) | ADR 0006. OSS 지원 2027-07-31까지, 그 전에 4.2로 업그레이드 |
 | 영속성 | MyBatis (XML), PostgreSQL | workspace 컨벤션 계승 |
 | 인증 | Spring Authorization Server (OAuth2/OIDC), gateway에서 JWT 검증 | ADR 0004 |
 | 배치 | Spring Batch, Quartz | ADR 대상 |
@@ -216,7 +216,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 | **6. 배치** | scheduler + worker, 첫 Job | `batch/` | 스케줄링과 실행 분리, Job 재처리 설계 | `batch-job-create` |
 | **7. 확장·이관** | 도메인 확장, as-is 분석 연계 | `services/*`, `mcp/world-mcp-v2` | MCP 서버 구조, 다단계 에이전트 파이프라인 | `asis-analyst`, 기능 파이프라인 workflow |
 | **8. 런타임 AI** | 선정된 AI 기능 탑재 | `ai/` | Agent SDK, tool use, RAG | — |
-| **9. 운영** | CI, 관측성, 회고 | `infra/`, 회고 문서 | 배포 파이프라인, 분산 추적 | `convention-reviewer` PR 자동 실행 (`enforcement.md` §5) |
+| **9. 운영** | CI, 관측성, 회고 | `infra/`, 회고 문서 | 배포 파이프라인, 분산 추적 | `convention-reviewer` PR 자동 실행 (`enforcement.md` §5). 운영 전 Spring Boot 4.2 업그레이드 (ADR 0006) |
 
 ## 8. 완성도 기준 (Definition of Done)
 
@@ -288,3 +288,4 @@ C:\mywork\insurance-erp\
 | v0.7 | 2026-12-07 | Q4 결정(Spring Authorization Server, ADR 0004). Phase 1 미결 사항(Q1~Q4) 완료 |
 | v0.8 | 2026-12-08 | 서비스 경계·통신 설계 문서 작성(`01-architecture/`), 메시지 브로커 Kafka 결정(ADR 0005), 데이터 저장 구조 결정(`data.md`) |
 | v0.9 | 2026-12-11 | 목표를 학습에서 운용 가능한 완제품으로 변경(원칙 0, 3.1 진행 방식, 로드맵 표 칸 이름). 검사 스크립트 언어 결정(Python 3.9, `enforcement.md` §6), Git 커밋 메시지 컨벤션(`03-conventions/git.md`), `convention-reviewer` subagent(`enforcement.md` §5) |
+| v0.10 | 2026-12-11 | 런타임 기준 버전 결정(Java 21, Spring Boot 4.1.x, Spring Cloud 2025.1.x, ADR 0006) |
