@@ -72,21 +72,32 @@
 |---|---|---|---|
 | S01 | 형식이 정해진 토큰·개인키 (AWS, GitHub, Notion, Slack, Anthropic, `PRIVATE KEY` 헤더) | 편집·커밋 | 차단 |
 | S02 | 키 이름(`password`, `secret`, `token`, `api_key` 등) 옆에 값을 직접 쓴 대입문 | 편집·커밋 | 경고 |
+| F01 | UTF-8이 아닌 인코딩 (UTF-16, 깨진 UTF-8) | 편집·커밋 | 차단 |
+| F02 | UTF-8 BOM (`*.ps1` 제외) | 편집·커밋 | 차단 |
+| F03 | 줄 끝 공백 (`*.md` 제외) | 편집·커밋 | 경고 |
+| F04 | 파일 끝 개행 없음 (빈 파일 제외) | 편집·커밋 | 경고 |
+| F05 | 탭 들여쓰기 (`Makefile` 제외) | 편집·커밋 | 경고 |
 | C01~C04 | 커밋 메시지 형식·제목 길이·마침표·빈 줄 (`03-conventions/git.md` §4) | 커밋 (commit-msg) | 차단 |
 | A01 | 읽기 전용 agent가 허용 목록 밖의 Bash 명령 실행 (§5.1) | Bash 실행 직전 (PreToolUse) | 차단 |
 
 - 시크릿 = 그 값만 알면 남이 시스템에 들어올 수 있는 값(비밀번호, 토큰, 서명 키). git 이력에 남으므로 커밋 **전에** 막는다. 이미 커밋된 값은 폐기 후 재발급한다.
 - S02는 오탐(테스트용 값 등)이 있어 경고로 둔다. 코드는 따옴표 문자열만, 설정 파일(yml·properties·.env)은 따옴표 없는 값도 본다. `${ENV_NAME}`, `<...>`, `null` 같은 자리표시자는 통과한다.
 - 출력에는 시크릿 원문을 쓰지 않는다(앞 1~4글자만 표시). 검사 결과도 로그·AI 컨텍스트로 퍼지기 때문이다.
+- 포맷(F01~F05)은 **텍스트 위생**만 본다. Java 코드 스타일은 Phase 3에서 build(Spotless)로 강제한다. 우회할 수 없는 build가 최종 방어선이기 때문이다(§1).
+  - F01·F02는 파일이 사실상 깨지는 경우라 차단한다. UTF-16 파일은 git이 바이너리로 처리해 diff와 다른 검사가 모두 동작하지 않는다(2026-12-11 README 사례). BOM은 셸 스크립트 첫 줄(`#!`)을 깨뜨린다.
+  - F03~F05는 동작에 영향이 없어 경고로 둔다. 같은 위반이 여러 줄이면 첫 줄과 줄 수만 한 번 알린다.
+  - 예외 이유: `*.ps1`은 Windows PowerShell 5.1이 BOM 없는 UTF-8을 ANSI로 읽는다. `*.md`는 줄 끝 공백 2칸이 줄바꿈 문법이다. `Makefile`은 탭이 문법이다.
+  - 줄바꿈(CRLF)은 검사하지 않는다. `.gitattributes`가 커밋 시 LF로 바꾼다(`03-conventions/git.md` §5).
 
 ### 3.2 검사 스크립트 구조
 
 ```
 tools/checks/
 ├── check.py          # 진입점: 파일 지정 / --staged / --claude-hook / --commit-msg / --agent-guard
-├── core.py           # Finding, 차단·경고, 규칙 실행 (바이너리·1MB 초과 파일 제외)
-├── rules/            # 규칙 하나 = 모듈 하나, __init__.py의 RULES에 등록
+├── core.py           # Finding, 차단·경고, 규칙 실행 (1MB 초과 파일 제외, 바이너리는 바이트 규칙만)
+├── rules/            # 규칙 하나 = 모듈 하나, __init__.py의 RULES(텍스트)·BYTE_RULES(바이트)에 등록
 │   ├── secrets.py    # S01, S02
+│   ├── text_format.py # F01, F02 (바이트), F03~F05 (텍스트)
 │   ├── commit_msg.py # C01~C04 (파일이 아니라 메시지를 검사하므로 RULES에 넣지 않음)
 │   └── agent_guard.py # A01 (파일이 아니라 Bash 명령을 검사하므로 RULES에 넣지 않음)
 └── tests/            # 규칙마다 테스트 (python -m unittest discover -s tools/checks -t tools/checks)

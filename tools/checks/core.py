@@ -26,17 +26,23 @@ class Finding:
 
 
 Rule = Callable[[str, str], List[Finding]]
+ByteRule = Callable[[str, bytes], List[Finding]]  # 인코딩처럼 디코딩 전 바이트를 봐야 하는 규칙
 
 
 def is_text(data: bytes) -> bool:
     return b"\x00" not in data[:8192]
 
 
-def run_rules(rules: Iterable[Rule], path: str, data: bytes) -> List[Finding]:
-    if len(data) > MAX_BYTES or not is_text(data):
+def run_rules(rules: Iterable[Rule], path: str, data: bytes, byte_rules: Iterable[ByteRule] = ()) -> List[Finding]:
+    if len(data) > MAX_BYTES:
         return []
-    text = data.decode("utf-8", errors="replace")
     findings: List[Finding] = []
+    # 바이트 규칙은 바이너리 판정보다 먼저 실행한다. UTF-16 파일은 NUL 바이트가 있어 바이너리로 분류되기 때문이다.
+    for byte_rule in byte_rules:
+        findings.extend(byte_rule(path, data))
+    if not is_text(data):
+        return findings
+    text = data.decode("utf-8-sig", errors="replace")
     for rule in rules:
         findings.extend(rule(path, text))
     return findings

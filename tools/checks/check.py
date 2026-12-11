@@ -17,7 +17,7 @@ import sys
 from typing import List, Tuple
 
 from core import ERROR, WARN, Finding, run_rules
-from rules import RULES, agent_guard, commit_msg
+from rules import BYTE_RULES, RULES, agent_guard, commit_msg
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SKIP_DIRS = (".git/",)
@@ -42,7 +42,7 @@ def check_files(paths: List[str]) -> List[Finding]:
         if _skipped(rel) or not os.path.isfile(path):
             continue
         with open(path, "rb") as f:
-            findings.extend(run_rules(RULES, rel, f.read()))
+            findings.extend(run_rules(RULES, rel, f.read(), BYTE_RULES))
     return findings
 
 
@@ -57,7 +57,7 @@ def check_staged() -> List[Finding]:
     for rel in filter(None, names.split("\0")):
         if _skipped(rel):
             continue
-        findings.extend(run_rules(RULES, rel, _git("show", f":{rel}")))
+        findings.extend(run_rules(RULES, rel, _git("show", f":{rel}"), BYTE_RULES))
     return findings
 
 

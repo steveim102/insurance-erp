@@ -2,8 +2,14 @@
 
 commit_msg는 파일이 아니라 커밋 메시지를 검사하므로 RULES에 넣지 않는다.
 """
-from rules import secrets
+from rules import secrets, text_format
 
 RULES = [
     secrets.check,
+    text_format.check,
+]
+
+# 디코딩 전 바이트를 검사하는 규칙 (core.run_rules의 byte_rules)
+BYTE_RULES = [
+    text_format.check_bytes,
 ]
