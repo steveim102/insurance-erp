@@ -5,6 +5,7 @@
 - 관련: `03-conventions/*.md` (강제 수단 칸), `00-overview.md` §6.1
 
 > `03-conventions/`의 **강제 수단** 칸을 구현 단위로 정리한다. 이 문서의 목록이 Phase 2 이후의 작업 목록이다.
+> 구성요소별 사용법·검증 기록·실패 이력은 `components/`에 있다(`components/README.md`).
 
 ## 1. 강제 수단 4단계
 
