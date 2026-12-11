@@ -33,6 +33,8 @@
 | 아키텍처 결정 | `docs/adr/` |
 | Phase별 회고 | `docs/retro/` |
 
+하위 폴더에도 `CLAUDE.md`가 있다. 그 폴더의 파일을 다룰 때 함께 적용한다 (예: `services/CLAUDE.md`).
+
 ## 작업 방식
 
 - 한국어로 응답한다.
@@ -49,7 +51,7 @@
 - 반올림 시 `RoundingMode` 생략 금지.
 - 금액 계산 메서드는 단위 테스트 없이 커밋하지 않는다.
 - 시크릿(토큰·비밀번호·키)을 파일에 쓰지 않는다 → 환경변수 / Docker secrets만 쓴다.
-- 이미 커밋한 Flyway migration 파일은 수정하지 않는다 → 새 버전 파일을 만든다.
+- 이미 커밋한 Flyway migration 파일은 수정하지 않는다 → 새 버전 파일을 만든다. 롤백도 되돌리는 SQL을 새 버전 파일로 만든다 (`docs/03-conventions/db.md` §1.2).
 - 다른 서비스의 테이블·코드를 직접 참조하지 않는다 → API 또는 이벤트를 쓴다.
 - 커밋 메시지는 `type(scope): 한국어 제목` 형식으로 쓴다. 제목은 무엇을, 본문은 왜를 쓴다 (`docs/03-conventions/git.md`).
 

@@ -119,7 +119,22 @@ tools/checks/
 |---|---|---|
 | build | ArchUnit 규칙(레이어 방향, 기능 간 호출, `@Transactional`, 래퍼 금지, try-catch 금지, `Base*` 위치, `KafkaTemplate` 직접 사용 금지), 계약 테스트, `flyway validate`, `core.hooksPath` 자동 설정 | 3 (frmk) |
 | skill | Controller skeleton, 에러 코드 enum, DDL 생성(감사 컬럼·타입), 이벤트 발행(토픽·과거형·날짜 형식) | 5 |
-| CLAUDE.md | 롤백은 새 버전 파일, 이벤트 이름 과거형, 호환 깨짐 시 `.v2`, 에러 코드 형식 | 2 |
+| CLAUDE.md | 롤백은 새 버전 파일, 이벤트 이름 과거형, 호환 깨짐 시 `.v2`, 에러 코드 형식, 클래스·메서드 이름 | 2 (✅ §4.1) |
+
+### 4.1 CLAUDE.md 계층
+
+**결정: 전 영역에 적용되는 규칙은 루트 `CLAUDE.md`, 특정 영역의 규칙은 그 폴더의 `CLAUDE.md`에 둔다.**
+
+- 이유: 루트 `CLAUDE.md`는 모든 세션에 항상 로드된다. 길어질수록 매 작업의 컨텍스트 비용이 늘고 중요한 규칙이 묻힌다. 하위 폴더의 `CLAUDE.md`는 그 폴더의 파일을 다룰 때만 로드된다.
+- 규칙은 한 줄로 쓰고 근거 문서 §절을 링크한다. 이유·예외를 옮겨 적지 않는다(문서가 SSOT).
+- hook·build가 강제하는 규칙은 하위 `CLAUDE.md`에 다시 쓰지 않는다. 지시로만 강제하는 규칙만 둔다.
+
+| 파일 | 내용 | 만드는 Phase |
+|---|---|---|
+| `CLAUDE.md` (루트) | 공통 금지 규칙(금액, 시크릿, migration 수정·롤백, 서비스 경계, 커밋 메시지) | 2 |
+| `services/CLAUDE.md` | 클래스·메서드 이름, 에러 코드 형식, 이벤트 이름 과거형, 호환 깨짐 시 `.v2` | 2 |
+| `frmk/CLAUDE.md` | `Base*` 접두어 등 frmk 규칙 | 3 |
+| `batch/CLAUDE.md` | Job 규칙 | 6 |
 
 ## 5. 리뷰 agent: convention-reviewer
 

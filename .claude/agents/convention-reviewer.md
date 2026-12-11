@@ -25,7 +25,7 @@ Bash는 읽기 명령에만 쓴다: `git diff`, `git show`, `git log`, `git stat
 
 ## 절차
 
-1. `CLAUDE.md`를 읽는다.
+1. 루트 `CLAUDE.md`와, 변경 파일이 속한 폴더의 하위 `CLAUDE.md`(예: `services/CLAUDE.md`)를 읽는다.
 2. 변경 파일 목록을 보고 관련 문서를 고른다.
    | 변경 대상 | 문서 |
    |---|---|
