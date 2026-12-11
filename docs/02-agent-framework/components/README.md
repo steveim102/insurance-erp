@@ -13,6 +13,7 @@ skill · agent · hook마다 한 문서를 둔다. `00-overview.md` §8 Definiti
 | convention-reviewer | subagent | [convention-reviewer.md](convention-reviewer.md) | `enforcement.md` §5 |
 | 읽기 전용 agent Bash 제한 (A01) | hook | [agent-guard.md](agent-guard.md) | `enforcement.md` §5.1 |
 | `core.hooksPath` 자동 설정 | hook | [session-start.md](session-start.md) | `enforcement.md` §2 |
+| adr-write | skill | [adr-write.md](adr-write.md) | `00-overview.md` §7 Phase 1 |
 
 ## 양식
 
