@@ -73,6 +73,7 @@
 | S01 | 형식이 정해진 토큰·개인키 (AWS, GitHub, Notion, Slack, Anthropic, `PRIVATE KEY` 헤더) | 편집·커밋 | 차단 |
 | S02 | 키 이름(`password`, `secret`, `token`, `api_key` 등) 옆에 값을 직접 쓴 대입문 | 편집·커밋 | 경고 |
 | C01~C04 | 커밋 메시지 형식·제목 길이·마침표·빈 줄 (`03-conventions/git.md` §4) | 커밋 (commit-msg) | 차단 |
+| A01 | 읽기 전용 agent가 허용 목록 밖의 Bash 명령 실행 (§5.1) | Bash 실행 직전 (PreToolUse) | 차단 |
 
 - 시크릿 = 그 값만 알면 남이 시스템에 들어올 수 있는 값(비밀번호, 토큰, 서명 키). git 이력에 남으므로 커밋 **전에** 막는다. 이미 커밋된 값은 폐기 후 재발급한다.
 - S02는 오탐(테스트용 값 등)이 있어 경고로 둔다. 코드는 따옴표 문자열만, 설정 파일(yml·properties·.env)은 따옴표 없는 값도 본다. `${ENV_NAME}`, `<...>`, `null` 같은 자리표시자는 통과한다.
@@ -82,11 +83,12 @@
 
 ```
 tools/checks/
-├── check.py          # 진입점: 파일 지정 / --staged / --claude-hook
+├── check.py          # 진입점: 파일 지정 / --staged / --claude-hook / --commit-msg / --agent-guard
 ├── core.py           # Finding, 차단·경고, 규칙 실행 (바이너리·1MB 초과 파일 제외)
 ├── rules/            # 규칙 하나 = 모듈 하나, __init__.py의 RULES에 등록
 │   ├── secrets.py    # S01, S02
-│   └── commit_msg.py # C01~C04 (파일이 아니라 메시지를 검사하므로 RULES에 넣지 않음)
+│   ├── commit_msg.py # C01~C04 (파일이 아니라 메시지를 검사하므로 RULES에 넣지 않음)
+│   └── agent_guard.py # A01 (파일이 아니라 Bash 명령을 검사하므로 RULES에 넣지 않음)
 └── tests/            # 규칙마다 테스트 (python -m unittest discover -s tools/checks -t tools/checks)
 ```
 
@@ -96,6 +98,7 @@ tools/checks/
 | `--staged` | Git pre-commit | index(staged) 내용 | exit 1 | stderr 출력, exit 0 |
 | `--claude-hook` | Claude Code PostToolUse | stdin JSON의 `tool_input.file_path` | exit 2 (stderr → Claude) | `additionalContext`로 Claude에게 전달, exit 0 |
 | `--commit-msg FILE` | Git commit-msg | 커밋 메시지 파일 | exit 1 | - |
+| `--agent-guard` | Claude Code PreToolUse (Bash) | stdin JSON의 `agent_type`, `tool_input.command` | exit 2 (명령 실행 안 함, stderr → Claude) | - |
 
 - `--staged`는 작업 트리가 아니라 index 내용을 읽는다. 커밋되는 것은 index이기 때문이다.
 
@@ -114,7 +117,7 @@ tools/checks/
 - 정의: `.claude/agents/convention-reviewer.md`
 - hook과의 역할 분리(overview 원칙 4): hook은 정규식으로 판정되는 규칙, reviewer는 판단이 필요한 규칙(기능 간 호출, 에러 코드 적합성, 이벤트 이름, 커밋 본문의 "왜", 금액 테스트의 질).
 - 금액 테스트: 테스트가 **있는지**는 H03(hook)이 본다. reviewer는 H03 구현 전까지 존재 여부를 대신 확인하고, 구현 후에는 테스트가 경계값·반올림을 실제로 검증하는지만 본다.
-- 도구: Read, Grep, Glob, Bash(읽기 명령만). 코드를 수정하지 않는다.
+- 도구: Read, Grep, Glob, Bash(읽기 명령만, §5.1이 강제). 코드를 수정하지 않는다.
 - 대상: 요청에 지정된 대상 → 없으면 staged 변경 → staged가 비어 있으면 마지막 커밋.
 - 출력: 위반 / 제안 두 등급, 모든 위반에 근거 문서 §절을 붙인다.
 
@@ -125,6 +128,25 @@ tools/checks/
 
 - 작업마다 자동 실행(Stop hook)은 하지 않는다. 작은 수정에도 실행되어 토큰·시간 비용이 크다.
 
+### 5.1 읽기 전용 agent의 Bash 제한 (A01)
+
+**결정: 읽기 전용 agent의 Bash 명령은 PreToolUse hook이 허용 목록으로 검사한다.**
+
+- 이유: agent 정의의 "읽기 명령만 쓴다"는 지시문이라 지켜진다는 보장이 없다(overview 원칙 4). auto mode에서는 Bash가 확인 없이 실행된다.
+- `settings.json`의 permissions(allow/deny)는 쓰지 않는다. 세션 전체에 적용되어 agent별로 나눌 수 없다.
+- 원리: subagent가 도구를 호출하면 hook 입력에 `agent_type`(agent 이름)이 들어온다. 메인 세션 호출에는 없다(2026-12-11 실측).
+- 허용 목록: `rules/agent_guard.py`의 `READ_ONLY_AGENTS`. 목록에 없는 agent와 메인 세션은 검사하지 않는다.
+
+| agent | 허용 명령 |
+|---|---|
+| convention-reviewer | `git diff`, `git show`, `git log`, `git status`, `python`/`python3 tools/checks/check.py` |
+
+- 허용 명령이라도 아래는 차단한다.
+  - 명령 연결·치환·리다이렉트(`;` `&` `|` `>` `<` `` ` `` `$` 줄바꿈): 허용 명령 뒤에 다른 명령을 붙이는 우회를 막는다.
+  - 파일을 쓰는 옵션(`--output`).
+  - git 전역 옵션은 `-C <경로>`, `--no-pager`만 허용한다. subagent는 작업 폴더가 바뀔 수 있어 `-C`를 붙여 실행한다(실측). `-c key=value`는 외부 명령(pager, diff 도구)을 설정할 수 있어 차단한다.
+- 새 읽기 전용 agent는 `READ_ONLY_AGENTS`에 이름과 허용 명령을 추가하고, agent 정의의 Bash 안내와 맞춘다.
+- 한계: Python이 없으면 `run.sh`가 검사를 건너뛴다(§2). 모든 Bash 호출마다 Python이 한 번 실행된다(수십 ms).
 
 ## 6. 검사 스크립트 언어
 

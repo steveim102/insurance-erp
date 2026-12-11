@@ -5,6 +5,7 @@
   python tools/checks/check.py --staged       staged 파일 검사 (Git pre-commit, 차단 시 exit 1)
   python tools/checks/check.py --claude-hook  stdin JSON의 파일 검사 (Claude Code PostToolUse, 차단 시 exit 2)
   python tools/checks/check.py --commit-msg MSG_FILE  커밋 메시지 검사 (Git commit-msg, 차단 시 exit 1)
+  python tools/checks/check.py --agent-guard  stdin JSON의 Bash 명령 검사 (Claude Code PreToolUse, 차단 시 exit 2)
 
 설계: docs/02-agent-framework/enforcement.md
 """
@@ -16,7 +17,7 @@ import sys
 from typing import List, Tuple
 
 from core import ERROR, WARN, Finding, run_rules
-from rules import RULES, commit_msg
+from rules import RULES, agent_guard, commit_msg
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SKIP_DIRS = (".git/",)
@@ -96,6 +97,17 @@ def run_claude_hook() -> int:
     return 0
 
 
+def run_agent_guard() -> int:
+    payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    command = payload.get("tool_input", {}).get("command", "")
+    errors = agent_guard.check(payload.get("agent_type"), command)
+    if errors:
+        # exit 2: 명령을 실행하지 않고 stderr를 Claude에게 전달한다
+        print("\n".join(f.format() for f in errors), file=sys.stderr)
+        return 2
+    return 0
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
@@ -104,6 +116,7 @@ def main() -> int:
     mode.add_argument("--staged", action="store_true", help="staged 파일 검사 (Git pre-commit)")
     mode.add_argument("--claude-hook", action="store_true", help="Claude Code PostToolUse hook 입력 처리")
     mode.add_argument("--commit-msg", metavar="MSG_FILE", help="커밋 메시지 파일 검사 (Git commit-msg)")
+    mode.add_argument("--agent-guard", action="store_true", help="읽기 전용 agent의 Bash 명령 검사 (Claude Code PreToolUse)")
     parser.add_argument("files", nargs="*")
     args = parser.parse_args()
 
@@ -112,6 +125,8 @@ def main() -> int:
             return run_cli(commit_msg.check(f.read()))
     if args.claude_hook:
         return run_claude_hook()
+    if args.agent_guard:
+        return run_agent_guard()
     if args.staged:
         return run_cli(check_staged())
     return run_cli(check_files(args.files))

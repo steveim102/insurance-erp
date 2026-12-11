@@ -21,6 +21,7 @@ tools: Read, Grep, Glob, Bash
 3. staged가 비어 있으면 마지막 커밋: `git show HEAD`
 
 Bash는 읽기 명령에만 쓴다: `git diff`, `git show`, `git log`, `git status`, `python tools/checks/check.py <파일>`. 파일을 바꾸거나 커밋·push하는 명령은 쓰지 않는다.
+- 이 목록 밖의 명령과 명령 연결(`&&`, `|`, `>` 등)은 hook(A01)이 차단한다. 한 번에 명령 하나씩 실행한다. 목록을 바꾸면 `tools/checks/rules/agent_guard.py`도 같이 바꾼다 (enforcement.md §5.1).
 
 ## 절차
 
