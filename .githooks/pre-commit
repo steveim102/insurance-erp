@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 직전 staged 파일을 검사한다. 차단 항목이 있으면 커밋을 취소한다.
+# 설계: docs/02-agent-framework/enforcement.md §2
+exec sh "$(git rev-parse --show-toplevel)/tools/checks/run.sh" --staged

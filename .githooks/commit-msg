@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 메시지를 검사한다. 형식이 틀리면 커밋을 취소한다.
+# 규칙: docs/03-conventions/git.md
+exec sh "$(git rev-parse --show-toplevel)/tools/checks/run.sh" --commit-msg "$1"

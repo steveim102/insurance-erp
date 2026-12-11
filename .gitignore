@@ -1,0 +1,32 @@
+# Build (Maven)
+target/
+*.class
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python (검사 스크립트)
+__pycache__/
+*.pyc
+.venv/
+
+# 시크릿·로컬 설정 (저장소에 올리지 않음)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# 로그
+logs/
+*.log

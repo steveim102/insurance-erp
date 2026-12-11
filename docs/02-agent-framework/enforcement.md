@@ -1,0 +1,121 @@
+# 규칙 강제 설계 (Enforcement)
+
+- 상태: 초안
+- 일자: 2026-12-09
+- 관련: `03-conventions/*.md` (강제 수단 칸), `00-overview.md` §6.1
+
+> `03-conventions/`의 **강제 수단** 칸을 구현 단위로 정리한다. 이 문서의 목록이 Phase 2 이후의 작업 목록이다.
+
+## 1. 강제 수단 4단계
+
+| 수단 | 언제 | 사람이 직접 고친 코드도 잡는가 | 우회 가능 |
+|---|---|---|---|
+| **build** | CI·로컬 빌드 | ✓ | ✗ (최종 방어선) |
+| **hook** | 편집 시 / 커밋 시 | ✓ (git hook) | △ (`--no-verify`) |
+| **skill** | 코드 생성 시 | ✗ (AI 사용 시만) | - |
+| **CLAUDE.md** | AI가 읽을 때 | ✗ | - |
+
+- 원칙: **틀리면 사고가 나는 규칙은 build까지 둔다.** hook은 빨리 알려 주는 장치이고, build는 우회할 수 없는 장치다.
+
+## 2. hook 구조
+
+**결정: 검사 스크립트는 하나만 만들고, Claude Code hook과 Git pre-commit hook이 같은 스크립트를 호출한다.**
+
+- 이유: 페르소나("도메인은 알지만 컨벤션을 무시하는 개발자")는 AI 없이 직접 고치고 커밋할 수 있다. Claude Code hook만 두면 이 경로를 막지 못한다.
+- 규칙이 한곳에만 있으므로, 두 hook의 검사 결과가 달라지지 않는다.
+
+```
+           ┌─ Claude Code hook (PostToolUse: Edit|Write)  → 수정한 파일 1개
+검사 스크립트 ┤
+           └─ Git pre-commit (core.hooksPath)            → staged 파일 전체
+```
+
+| 항목 | Claude Code hook | Git pre-commit |
+|---|---|---|
+| 실행 시점 | AI가 파일을 수정한 직후 | `git commit` 직전 |
+| 검사 대상 | 수정한 파일 | staged 파일 |
+| 차단 방법 | exit 2 → AI에게 오류를 보여 주고 다시 고치게 함 | exit 1 이상 → 커밋 실패 |
+| 배포 | `.claude/settings.json` (저장소에 포함) | `git config core.hooksPath .githooks` (clone 후 1회) |
+
+- 주의: `.git/hooks/`는 저장소에 올라가지 않는다. 그래서 hook 파일은 `.githooks/`에 두고 `core.hooksPath`로 연결한다. 연결을 잊는 경우는 build가 잡는다.
+- `core.hooksPath` 자동 설정:
+  - Claude Code `SessionStart` hook이 세션 시작 시 설정한다 (Phase 2, `.claude/settings.json`).
+  - Maven 빌드 시 설정한다 (Phase 3). Claude를 쓰지 않는 개발자도 첫 빌드 후 적용된다.
+- 두 hook 모두 `tools/checks/run.sh`를 거친다. `run.sh`는 Python 3.9 이상(`python3` → `python` 순)을 찾고, 없으면 경고 후 통과시킨다(build가 최종 방어선).
+- 결과는 **차단**(error)과 **경고**(warn) 두 종류다. 경고는 메시지만 출력하고 통과시킨다.
+
+## 3. hook 검사 목록
+
+| ID | 검사 | 출처 | 시점 | 결과 | build 중복 |
+|---|---|---|---|---|---|
+| H01 | 금액·요율 필드에 `double`/`float` 사용 | code §금액 1 | 편집·커밋 | 차단 | ✓ ArchUnit |
+| H02 | `setScale`/`divide`에 `RoundingMode` 누락 | code §금액 2 | 편집·커밋 | 차단 | |
+| H03 | 금액 계산 메서드의 단위 테스트 누락 | code §금액 3 | 커밋 | 차단 | ✓ |
+| H04 | migration 파일 이름 `V{yyyyMMddHHmm}__{snake}.sql` | db 1 | 편집·커밋 | 차단 | |
+| H05 | 이미 커밋한 migration 파일 수정 | db 2 | 커밋 | 차단 | ✓ `flyway validate` |
+| H06 | SQL에 스키마 이름 사용 | db 4 | 편집·커밋 | 차단 | |
+| H07 | 금액 컬럼에 `real`/`double precision` 사용 | db 타입 2 | 편집·커밋 | 차단 | |
+| H08 | 테이블·컬럼 `comment on` 누락 | db 타입 4 | 편집·커밋 | 경고 | |
+| H09 | 업무 코드가 `t_ext_*` 테이블에 쓰기 | db 복사 테이블 | 편집·커밋 | 경고 | |
+| H10 | URL 패턴 `/{service}/{feature}/{resource}` | api URL | 편집·커밋 | 차단 | |
+| H11 | 토픽 이름 `{서비스}.{kebab-case}` | event 1 | 편집·커밋 | 차단 | |
+| H12 | 이벤트 계약 파일에서 금액 필드가 string이 아님 | event 3 | 편집·커밋 | 차단 | ✓ 계약 테스트 |
+| H13 | 이벤트 계약 파일의 필드 이름 변경·삭제·타입 변경 | event 5 | 커밋 | 차단 | |
+
+- **편집·커밋**: 파일 하나만 보면 판단할 수 있는 검사.
+- **커밋만**: git 이력(diff)이나 다른 파일(테스트)을 같이 봐야 하는 검사.
+- Phase 2 기본 hook(시크릿 검출, 포맷)은 `00-overview.md` §6.1 L3에 따로 있다.
+
+### 3.1 기본 검사 (Phase 2)
+
+| ID | 검사 | 시점 | 결과 |
+|---|---|---|---|
+| S01 | 형식이 정해진 토큰·개인키 (AWS, GitHub, Notion, Slack, Anthropic, `PRIVATE KEY` 헤더) | 편집·커밋 | 차단 |
+| S02 | 키 이름(`password`, `secret`, `token`, `api_key` 등) 옆에 값을 직접 쓴 대입문 | 편집·커밋 | 경고 |
+| C01~C04 | 커밋 메시지 형식·제목 길이·마침표·빈 줄 (`03-conventions/git.md` §4) | 커밋 (commit-msg) | 차단 |
+
+- 시크릿 = 그 값만 알면 남이 시스템에 들어올 수 있는 값(비밀번호, 토큰, 서명 키). git 이력에 남으므로 커밋 **전에** 막는다. 이미 커밋된 값은 폐기 후 재발급한다.
+- S02는 오탐(테스트용 값 등)이 있어 경고로 둔다. 코드는 따옴표 문자열만, 설정 파일(yml·properties·.env)은 따옴표 없는 값도 본다. `${ENV_NAME}`, `<...>`, `null` 같은 자리표시자는 통과한다.
+- 출력에는 시크릿 원문을 쓰지 않는다(앞 1~4글자만 표시). 검사 결과도 로그·AI 컨텍스트로 퍼지기 때문이다.
+
+### 3.2 검사 스크립트 구조
+
+```
+tools/checks/
+├── check.py          # 진입점: 파일 지정 / --staged / --claude-hook
+├── core.py           # Finding, 차단·경고, 규칙 실행 (바이너리·1MB 초과 파일 제외)
+├── rules/            # 규칙 하나 = 모듈 하나, __init__.py의 RULES에 등록
+│   ├── secrets.py    # S01, S02
+│   └── commit_msg.py # C01~C04 (파일이 아니라 메시지를 검사하므로 RULES에 넣지 않음)
+└── tests/            # 규칙마다 테스트 (python -m unittest discover -s tools/checks -t tools/checks)
+```
+
+| 모드 | 호출자 | 검사 대상 | 차단 시 | 경고 시 |
+|---|---|---|---|---|
+| `check.py FILE...` | 사람, CI | 지정한 파일 | exit 1 | stderr 출력, exit 0 |
+| `--staged` | Git pre-commit | index(staged) 내용 | exit 1 | stderr 출력, exit 0 |
+| `--claude-hook` | Claude Code PostToolUse | stdin JSON의 `tool_input.file_path` | exit 2 (stderr → Claude) | `additionalContext`로 Claude에게 전달, exit 0 |
+| `--commit-msg FILE` | Git commit-msg | 커밋 메시지 파일 | exit 1 | - |
+
+- `--staged`는 작업 트리가 아니라 index 내용을 읽는다. 커밋되는 것은 index이기 때문이다.
+
+## 4. 나머지 수단 목록 (요약)
+
+| 수단 | 항목 | 만드는 Phase |
+|---|---|---|
+| build | ArchUnit 규칙(레이어 방향, 기능 간 호출, `@Transactional`, 래퍼 금지, try-catch 금지, `Base*` 위치, `KafkaTemplate` 직접 사용 금지), 계약 테스트, `flyway validate`, `core.hooksPath` 자동 설정 | 3 (frmk) |
+| skill | Controller skeleton, 에러 코드 enum, DDL 생성(감사 컬럼·타입), 이벤트 발행(토픽·과거형·날짜 형식) | 5 |
+| CLAUDE.md | 롤백은 새 버전 파일, 이벤트 이름 과거형, 호환 깨짐 시 `.v2`, 에러 코드 형식 | 2 |
+
+## 5. 검사 스크립트 언어
+
+**결정: Python 3으로 작성한다. 표준 라이브러리만 사용한다.**
+
+- 이유: hook 검사는 대부분 정규식 매칭과 git diff 파싱이다. 이 두 작업은 Python으로 짧고 읽기 쉽게 쓸 수 있다.
+- 실행 환경: Windows 개발 PC와 Rocky Linux CI에서 같은 스크립트를 실행한다.
+
+| 단점 | 대응 |
+|---|---|
+| Windows PC마다 Python을 설치해야 한다 | 개발 환경 설정 문서에 설치 단계를 넣는다. Python이 없으면 hook이 실행되지 않으므로 build가 잡는다(§1 원칙) |
+| 팀이 다룰 언어가 하나 늘어난다 | 규칙 하나를 함수 하나로 만들고, 규칙마다 테스트를 둔다. 새 규칙은 기존 함수를 복사해서 만든다 |
+| PC마다 Python 버전이 다를 수 있다 | 최소 버전을 **3.9**로 정한다(Rocky Linux 9 기본 버전이라 CI에 따로 설치하지 않는다). 3.10 이상 문법(`match`, `X \| Y` 타입 표기)은 쓰지 않는다. 외부 패키지(pip)도 쓰지 않는다 |
