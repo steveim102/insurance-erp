@@ -1,7 +1,7 @@
 """검사 공통 모델과 실행기.
 
 규칙 하나 = 함수 하나. 각 규칙은 (경로, 내용)을 받아 Finding 목록을 돌려준다.
-Python 3.9 호환을 유지한다 (docs/02-agent-framework/enforcement.md §5).
+Python 3.9 호환을 유지한다 (docs/02-agent-framework/enforcement.md §6).
 """
 from dataclasses import dataclass
 from typing import Callable, Iterable, List
