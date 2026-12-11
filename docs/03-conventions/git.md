@@ -62,3 +62,11 @@ outbox 테이블을 거쳐 발행한다 (event.md §6).
 
 - `Merge ...`, `Revert "..."`, `fixup!`, `squash!`로 시작하는 git 자동 메시지는 검사하지 않는다.
 - `#`으로 시작하는 줄은 git이 지우는 주석이므로 검사하지 않는다.
+
+## 5. 줄바꿈
+
+**결정: 저장소에는 LF로 저장한다. `.gitattributes`(`* text=auto eol=lf`)가 강제한다.**
+
+- 이유: Windows 개발 PC(CRLF)와 Rocky Linux CI(LF)가 섞여 있다. 편집기 설정에 따라 줄바꿈이 바뀌면 내용이 몇 줄만 바뀌어도 파일 전체가 diff에 잡히고, `git blame` 이력이 끊긴다.
+- 개인 설정(`core.autocrlf`)에 맡기지 않고 저장소 파일로 정한다. clone한 모든 PC에 같은 규칙이 적용된다.
+- 예외: Windows 전용 스크립트(`*.bat`, `*.cmd`, `*.ps1`)는 CRLF로 둔다.
