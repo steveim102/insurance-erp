@@ -39,8 +39,9 @@ outbox 테이블을 거쳐 발행한다 (event.md §6).
 | `test` | 테스트만 추가·수정 | `test(commission): 수수료 계산 경계값 테스트 추가` |
 | `docs` | 문서만 변경 | `docs: 이벤트 컨벤션 초안 작성` |
 | `build` | 빌드·의존성·배포 설정 | `build(platform): Spring Cloud 버전 변경` |
-| `chore` | 그 외 (hook, 도구, 설정) | `chore: 시크릿 검사 hook 추가` |
+| `chore` | 그 외 (hook, 도구, 설정, `.claude/`의 agent·skill 정의) | `chore: 시크릿 검사 hook 추가` |
 
+- `.claude/`의 agent·skill 정의는 문서가 아니라 설정이다. 설계 문서(`docs/`)와 함께 바뀌면 `chore`와 `docs` 커밋으로 나눈다. 이유: `docs` 커밋만 골라 보면 문서 변경 이력이 그대로 보이게 하기 위해서다.
 - 호환성을 깨는 변경은 type 뒤에 `!`를 붙인다. 예: `feat(organization)!: 직급 API 응답 필드 이름 변경`
 
 ## 3. scope
