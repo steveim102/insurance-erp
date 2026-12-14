@@ -9,7 +9,6 @@
 - 클래스: 도메인은 `[Entity]`(Entity·VO 접미사 없음), `[Entity]Service` / `[Entity]Mapper` / `[Entity]Controller` (`docs/03-conventions/code.md` §3)
 - 요청·응답: 조회 `[Entity]Req`, 등록 `[Entity]AddReq`, 수정 `[Entity]ModifyReq`, 응답 `[Entity]Res`(조인 결과·민감정보 제외가 필요할 때만) (`code.md` §3)
 - Service 메서드: `add` · `adds` · `modify` · `modifys` · `remove` · `removes` · `findOne` · `findList` · `findPage` (`code.md` §3)
-- 서비스 코드의 새 클래스에 `Base` 접두어를 쓰지 않는다. frmk 전용이다 (`code.md` §3.1)
 
 ## API
 
