@@ -31,6 +31,7 @@
 | 규칙 강제 (hook·build·skill) | `docs/02-agent-framework/enforcement.md` |
 | 코드·API·DB·이벤트·Git 컨벤션 | `docs/03-conventions/` |
 | 아키텍처 결정 | `docs/adr/` |
+| 개발 환경 설정 | `docs/guides/dev-setup.md` |
 | Phase별 회고 | `docs/retro/` |
 
 하위 폴더에도 `CLAUDE.md`가 있다. 그 폴더의 파일을 다룰 때 함께 적용한다 (예: `services/CLAUDE.md`).
