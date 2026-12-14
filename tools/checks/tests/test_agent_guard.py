@@ -1,7 +1,9 @@
 """읽기 전용 agent의 Bash 명령 검사 테스트."""
+import os
+import tempfile
 import unittest
 
-from rules.agent_guard import check
+from rules.agent_guard import REPO_CHECK_SCRIPT, check
 
 AGENT = "convention-reviewer"
 
@@ -70,6 +72,21 @@ class AgentGuardTest(unittest.TestCase):
 
     def test_write_option_blocked(self):
         for cmd in ("git diff --output=a.patch", "git log --output a.txt"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(ids(check(AGENT, cmd)), ["A01"])
+
+    def test_absolute_path_to_repo_check_script_passes(self):
+        forward = REPO_CHECK_SCRIPT.replace("\\", "/")
+        paths = [forward, REPO_CHECK_SCRIPT, forward.replace("/checks/check.py", "/checks/../checks/check.py")]
+        if os.name == "nt":  # Git Bash 형식: C:/a → /c/a
+            paths.append("/" + forward[0].lower() + forward[2:])
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual(check(AGENT, f"python '{path}' docs/00-overview.md"), [])
+
+    def test_absolute_path_to_other_check_script_blocked(self):
+        other = os.path.join(tempfile.gettempdir(), "tools", "checks", "check.py").replace("\\", "/")
+        for cmd in (f"python '{other}' a.md", "python /tools/checks/check.py a.md"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(ids(check(AGENT, cmd)), ["A01"])
 
