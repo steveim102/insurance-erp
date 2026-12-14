@@ -168,6 +168,8 @@ tools/checks/
 |---|---|
 | convention-reviewer | `git diff`, `git show`, `git log`, `git status`, `python`/`python3 tools/checks/check.py` |
 
+- `check.py`는 절대경로(`C:/...`, `C:\...`, Git Bash 형식 `/c/...`)로 실행해도 **이 저장소의** `tools/checks/check.py`와 같은 파일이면 허용한다. 이유: subagent는 작업 폴더가 바뀔 수 있어 상대경로가 실패할 수 있고, 실행 환경도 절대경로를 쓰라고 안내한다. 다른 위치의 `check.py`는 차단한다.
+
 - 허용 명령이라도 아래는 차단한다.
   - 명령 연결·치환·리다이렉트(`;` `&` `|` `>` `<` `` ` `` `$` 줄바꿈): 허용 명령 뒤에 다른 명령을 붙이는 우회를 막는다.
   - 파일을 쓰는 옵션(`--output`).
