@@ -2,7 +2,7 @@
 
 - 종류: skill
 - 정의: `.claude/skills/adr-write/SKILL.md`
-- 설계: `00-overview.md` §7 Phase 1 (첫 skill), 원칙 3(수작업 1회 후 skill화: ADR 0001~0005 수작업 작성 후 만듦)
+- 설계: `enforcement.md` §7
 
 ## 목적
 
