@@ -1,6 +1,6 @@
 # insurance-erp 기획서 (Overview)
 
-> 문서 버전: v0.10 · 작성일: 2026-11-16 · 수정일: 2026-12-11 · 작성: AA
+> 문서 버전: v0.11 · 작성일: 2026-11-16 · 수정일: 2026-12-14 · 작성: AA
 > 상태: 🟢 확정
 
 ---
@@ -163,7 +163,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 | 영역 | 후보 | 비고 |
 |---|---|---|
 | 언어/런타임 | Java 21 | ADR 0006 |
-| 프레임워크 | Spring Boot 4.1.x, Spring Cloud 2025.1.x (Gateway 등) | ADR 0006. OSS 지원 2027-07-31까지, 그 전에 4.2로 업그레이드 |
+| 프레임워크 | Spring Boot 4.1.x, Spring Cloud 2025.1.x (Gateway 등) | ADR 0006. OSS 지원 2027-07-31까지, 그 전에 Boot 4.2 + Cloud 2026.0으로 업그레이드 |
 | 영속성 | MyBatis (XML), PostgreSQL | workspace 컨벤션 계승 |
 | 인증 | Spring Authorization Server (OAuth2/OIDC), gateway에서 JWT 검증 | ADR 0004 |
 | 배치 | Spring Batch, Quartz | ADR 대상 |
@@ -183,7 +183,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 
 | 레이어 | 역할 | 예시 (후보) | 현재 workspace |
 |---|---|---|---|
-| **L0 Context** | 프로젝트 지식, 계층형 규칙 | 루트 `CLAUDE.md` + 서비스별 `CLAUDE.md` + `docs/` 링크 | 거대 CLAUDE.md 1개 |
+| **L0 Context** | 프로젝트 지식, 계층형 규칙 | 루트 `CLAUDE.md` + 영역별(`services/`·`frmk/`·`batch/`) `CLAUDE.md`(`enforcement.md` §4.1) + `docs/` 링크 | 거대 CLAUDE.md 1개 |
 | **L1 Skills** | 반복 작업 절차 | `api-create`, `mapper-xml`, `ddl-create`, `http-test`, `adr-write` | 커맨드 1개 |
 | **L2 Subagents** | 역할 분리, 독립 컨텍스트 | `asis-analyst`, `convention-reviewer`, `architecture-reviewer`, `test-writer` | 없음 |
 | **L3 Hooks** | 결정적 규칙 강제 | SQL 규칙(소문자, leading comma, `\|\|` 금지), 시크릿 검출, 포맷 | 없음 |
@@ -289,3 +289,4 @@ C:\mywork\insurance-erp\
 | v0.8 | 2026-12-08 | 서비스 경계·통신 설계 문서 작성(`01-architecture/`), 메시지 브로커 Kafka 결정(ADR 0005), 데이터 저장 구조 결정(`data.md`) |
 | v0.9 | 2026-12-11 | 목표를 학습에서 운용 가능한 완제품으로 변경(원칙 0, 3.1 진행 방식, 로드맵 표 칸 이름). 검사 스크립트 언어 결정(Python 3.9, `enforcement.md` §6), Git 커밋 메시지 컨벤션(`03-conventions/git.md`), `convention-reviewer` subagent(`enforcement.md` §5) |
 | v0.10 | 2026-12-11 | 런타임 기준 버전 결정(Java 21, Spring Boot 4.1.x, Spring Cloud 2025.1.x, ADR 0006) |
+| v0.11 | 2026-12-14 | CLAUDE.md 계층 결정(루트 + 영역별, `enforcement.md` §4.1)과 AI 구성요소 문서(`02-agent-framework/components/`) 이력 추가, L0 설명을 영역별 `CLAUDE.md`로 정정, 업그레이드 대상에 Spring Cloud 2026.0 명시 |

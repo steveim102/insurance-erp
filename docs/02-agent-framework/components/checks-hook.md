@@ -12,7 +12,7 @@
 
 | 호출 | 입력 |
 |---|---|
-| Claude Code PostToolUse (Edit·Write) | stdin JSON의 `tool_input.file_path` |
+| Claude Code PostToolUse (Edit·Write·MultiEdit) | stdin JSON의 `tool_input.file_path` |
 | Git pre-commit | staged 파일의 index 내용 |
 | Git commit-msg | 커밋 메시지 파일 |
 | 사람·CI | `python tools/checks/check.py <파일>...` |
