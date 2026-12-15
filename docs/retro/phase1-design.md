@@ -43,4 +43,5 @@
 
 ## 5. 배운 점
 
-<!-- 직접 작성: 이번 단계에서 이해한 핵심 개념, 헷갈린 점 -->
+- 강제규칙: build > hook > skill > CLAUDE.md => enforcement.md에 작성
+- convention-reviewer 는 실제로 할거 같지않음
