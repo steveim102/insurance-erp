@@ -10,7 +10,7 @@
 | 폴더 | 역할 |
 |---|---|
 | `docs/` | 설계 문서. **단일 진실 공급원(SSOT)** |
-| `frmk/` | 공통 라이브러리 (core / web / batch) |
+| `frmk/` | 공통 라이브러리 (core / web / data / event / batch, ADR 0007) |
 | `platform/` | gateway, auth-service, config, discovery |
 | `services/` | 도메인 서비스 (서비스마다 하위 폴더) |
 | `batch/` | 중앙 scheduler + 도메인별 worker |
