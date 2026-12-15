@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 집계 POM: 함께 빌드할 모듈 목록만 가진다. 버전·플러그인 설정은 frmk-parent가 맡는다 (ADR 0007) -->
+    <groupId>com.insuranceerp</groupId>
+    <artifactId>insurance-erp</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>frmk/frmk-parent</module>
+        <module>frmk/frmk-core</module>
+        <module>frmk/frmk-web</module>
+        <module>frmk/frmk-data</module>
+        <module>frmk/frmk-event</module>
+        <module>frmk/frmk-batch</module>
+    </modules>
+</project>

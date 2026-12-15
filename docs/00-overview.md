@@ -1,6 +1,6 @@
 # insurance-erp 기획서 (Overview)
 
-> 문서 버전: v0.12 · 작성일: 2026-11-16 · 수정일: 2026-12-15 · 작성: AA
+> 문서 버전: v0.11 · 작성일: 2026-11-16 · 수정일: 2026-12-14 · 작성: AA
 > 상태: 🟢 확정
 
 ---
@@ -113,7 +113,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 
 | 영역 | 포함 | 우선순위 |
 |---|---|---|
-| 공통 프레임워크 `frmk` | core / web / data / event / batch 라이브러리 (ADR 0007) | P0 |
+| 공통 프레임워크 `frmk` | core / web / batch 라이브러리 | P0 |
 | 플랫폼 | gateway, auth-service, 설정/디스커버리 | P0 |
 | 도메인 서비스 | organization(첫 번째) → common → accounting → commission → contract | P1 → P2 |
 | 배치 | batch-scheduler, batch-worker | P1 |
@@ -131,8 +131,8 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
                     └──────┬────────────────────────┬───────────┘
                            │                        │
              ┌─────────────▼──────┐   ┌─────────────▼────────────────────────┐
-             │   auth-service     │   │          도메인 서비스                   │
-             │ 로그인·토큰·SSO·권한   │   │ organization · common · accounting   │
+             │   auth-service     │   │          도메인 서비스                 │
+             │ 로그인·토큰·SSO·권한 │   │ organization · common · accounting   │
              └────────────────────┘   │ commission · contract                │
                                       └─────────────▲────────────────────────┘
                                                     │  REST / 이벤트
@@ -145,7 +145,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
              │   ai-agent (P2)    │  Agent SDK 기반 업무 AI 기능
              └────────────────────┘
 
-  공통: frmk(core/web/data/event/batch 라이브러리) · config · observability · 서비스별 DB(스키마)
+  공통: frmk(core/web/batch 라이브러리) · config · observability · 서비스별 DB(스키마)
 ```
 
 ### 5.1 핵심 결정 방향
@@ -168,7 +168,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 | 인증 | Spring Authorization Server (OAuth2/OIDC), gateway에서 JWT 검증 | ADR 0004 |
 | 배치 | Spring Batch, Quartz | ADR 대상 |
 | 캐시/메시징 | Redis, Kafka (KRaft) | 메시징은 ADR 0005, 캐시는 ADR 대상 |
-| 빌드 | Maven (멀티모듈) | workspace와 동일. 부모 POM `frmk/frmk-parent` (ADR 0007) |
+| 빌드 | Maven (멀티모듈) | workspace와 동일 |
 | 로컬 환경 | Docker Compose + 환경변수 | ADR 0003 |
 | 운영 환경 | Rocky Linux 서버 여러 대 + Docker | ADR 0003 |
 | 디스커버리/설정 | Spring Cloud Eureka, Config Server (Git) | ADR 0003 |
@@ -210,7 +210,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 | **0. 기획** | 목표·범위·로드맵 | `00-overview.md` | 프로젝트를 왜, 무엇을, 어떤 순서로 하는지 | — |
 | **1. 설계** | MSA 아키텍처, 에이전트 프레임워크, 컨벤션 | `01-architecture/`, `02-agent-framework/`, `03-conventions/`, ADR | 서비스 경계를 나누는 기준, ADR 작성법, Claude Code 구성요소(skill/agent/hook/MCP) 각각의 역할과 차이 | `adr-write` skill (첫 skill) |
 | **2. 에이전트 기반** | 저장소 골격, CLAUDE.md 계층, 기본 hook | `.claude/`, 루트 구조 | CLAUDE.md가 로드되는 방식, hook 이벤트와 동작 원리, subagent 정의 방법 | 시크릿/포맷 hook, `convention-reviewer` |
-| **3. frmk** | core / web / data / event / batch 공통 라이브러리 (ADR 0007) | `frmk/` | 공통 라이브러리 설계, auto-configuration | `test-writer` |
+| **3. frmk** | core / web / batch 공통 라이브러리 | `frmk/` | 공통 라이브러리 설계, auto-configuration | `test-writer` |
 | **4. 플랫폼** | gateway, auth-service, config | `platform/` | gateway 패턴, 토큰 기반 인증 흐름, 인증 분리 이유 | `architecture-reviewer` |
 | **5. 첫 도메인** | organization 서비스 vertical slice | `services/organization` | 서비스 하나의 전 계층, 반복 작업을 skill로 바꾸는 과정 | `api-create`, `mapper-xml`, `ddl-create`, `http-test`, SQL hook |
 | **6. 배치** | scheduler + worker, 첫 Job | `batch/` | 스케줄링과 실행 분리, Job 재처리 설계 | `batch-job-create` |
@@ -290,4 +290,3 @@ C:\mywork\insurance-erp\
 | v0.9 | 2026-12-11 | 목표를 학습에서 운용 가능한 완제품으로 변경(원칙 0, 3.1 진행 방식, 로드맵 표 칸 이름). 검사 스크립트 언어 결정(Python 3.9, `enforcement.md` §6), Git 커밋 메시지 컨벤션(`03-conventions/git.md`), `convention-reviewer` subagent(`enforcement.md` §5) |
 | v0.10 | 2026-12-11 | 런타임 기준 버전 결정(Java 21, Spring Boot 4.1.x, Spring Cloud 2025.1.x, ADR 0006) |
 | v0.11 | 2026-12-14 | CLAUDE.md 계층 결정(루트 + 영역별, `enforcement.md` §4.1)과 AI 구성요소 문서(`02-agent-framework/components/`) 이력 추가, L0 설명을 영역별 `CLAUDE.md`로 정정, 업그레이드 대상에 Spring Cloud 2026.0 명시 |
-| v0.12 | 2026-12-15 | frmk 모듈 구성(core/web/data/event/batch)과 부모 POM 위치(`frmk/frmk-parent`) 결정(ADR 0007) |

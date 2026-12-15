@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.insuranceerp</groupId>
+        <artifactId>frmk-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>../frmk-parent/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>frmk-core</artifactId>
+    <description>Base* 클래스, BaseErrorCode, 예외 체계, 금액 유틸</description>
+</project>

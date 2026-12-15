@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.insuranceerp</groupId>
+        <artifactId>frmk-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>../frmk-parent/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>frmk-batch</artifactId>
+    <description>Job 실행·이력·재처리 공통</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.insuranceerp</groupId>
+            <artifactId>frmk-data</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-batch-jdbc</artifactId>
+        </dependency>
+    </dependencies>
+</project>
