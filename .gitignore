@@ -1,5 +1,6 @@
 # Build (Maven)
 target/
+.flattened-pom.xml
 *.class
 *.jar
 !**/.mvn/wrapper/maven-wrapper.jar
