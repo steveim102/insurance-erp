@@ -12,5 +12,25 @@
     </parent>
 
     <artifactId>frmk-core</artifactId>
-    <description>Base* 클래스, BaseErrorCode, 예외 체계, 금액 유틸</description>
+    <description>Base* 클래스, ErrorCode, 예외 체계, 금액 유틸</description>
+
+    <!-- Spring에 의존하지 않는다. gateway처럼 DB·MVC를 쓰지 않는 앱도 core만 쓴다 (ADR 0007) -->
+    <dependencies>
+        <!-- 요청 클래스의 입력값 제약(@Min 등). API만 쓰고 검증 실행은 frmk-web이 맡는다 -->
+        <dependency>
+            <groupId>jakarta.validation</groupId>
+            <artifactId>jakarta.validation-api</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>
