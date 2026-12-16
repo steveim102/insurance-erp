@@ -76,7 +76,29 @@ python -m unittest discover -s tools/checks -t tools/checks
 - 테스트를 건너뛸 때는 `-DskipTests`를 쓴다. `-Dmaven.test.skip=true`는 테스트 컴파일까지 건너뛰어, 깨진 테스트 코드를 알아채지 못한다.
 - 테스트를 빼도 Enforcer(validate)와 Spotless(verify)는 실행된다. 빌드 때 실행되는 플러그인은 `02-agent-framework/enforcement.md` §4.2를 본다.
 
-## 5. Java 코드 포맷
+## 5. IntelliJ로 열기
+
+루트 `pom.xml`을 Maven 프로젝트로 연다. 폴더만 열면 IntelliJ가 일반 Java 모듈로 인식해 테스트 폴더·라이브러리가 연결되지 않는다(테스트 옆 ▶ 실행 버튼이 나오지 않는다).
+
+1. **File → Open**에서 루트 `pom.xml`을 고르고 **Open as Project**를 누른다.
+   - 이미 폴더로 열었다면: 루트 `pom.xml` 우클릭 → **Add as Maven Project**.
+2. Maven 도구 창에 `insurance-erp` 아래 `frmk-parent`, `frmk-core` 등 모듈이 보이면 된다.
+3. 테스트 클래스를 열어 클래스·메서드 옆 ▶로 실행한다.
+
+**Settings → Build, Execution, Deployment → Build Tools → Maven**
+
+| 항목 | 값 | 이유 |
+|---|---|---|
+| Maven home path | §1에서 설치한 Maven (3.9 이상) | 명령줄과 같은 Maven을 쓴다. 번들 Maven은 버전이 다를 수 있다 |
+| User settings file | `~/.m2/settings.xml` | 명령줄과 같은 로컬 저장소·mirror를 쓴다 |
+| Work offline | 평소 끔. 가져오기가 오래 멈추면 켠다 | mirror가 응답하지 않을 때 로컬 저장소만 쓴다 |
+
+- **Project Structure → Project SDK**는 21로 둔다(ADR 0006).
+- `pom.xml`을 바꾼 뒤에는 Maven 도구 창의 **Reload All Maven Projects**를 누른다. 새 모듈·의존성이 반영된다.
+- 그래도 테스트·라이브러리가 인식되지 않으면 **File → Invalidate Caches**를 실행한다. 마지막 방법은 IntelliJ를 닫고 `.idea/`를 지운 뒤 1번부터 다시 하는 것이다(`.idea/`는 git에 올라가지 않는다).
+- IDE의 ▶ 실행은 Maven을 거치지 않는다. Enforcer·Spotless는 검사하지 않으므로 커밋 전에는 `mvn verify`를 실행한다(§4).
+
+## 6. Java 코드 포맷
 
 `mvn verify`는 Palantir 포맷이 아닌 Java 파일을 찾으면 실패한다(`03-conventions/code.md` §6).
 
@@ -89,7 +111,7 @@ mvn spotless:check   # 검사만 한다
 - 다른 편집기는 커밋 전에 `mvn spotless:apply`를 실행한다.
 - IDE 결과와 빌드 결과가 다르면 빌드(`mvn spotless:apply`)가 기준이다. 버전은 `frmk/frmk-parent/pom.xml`의 `palantir-java-format.version`이다.
 
-## 6. Windows 주의사항
+## 7. Windows 주의사항
 
 | 상황 | 문제 | 대응 |
 |---|---|---|
@@ -97,7 +119,7 @@ mvn spotless:check   # 검사만 한다
 | PowerShell 5.1에서 `Out-File`·`Set-Content`에 `-Encoding utf8` 지정 | UTF-8 BOM이 붙는다 (F02 차단, `*.ps1`만 예외) | 위와 같다 |
 | 편집기가 CRLF로 저장 | 커밋할 때 `.gitattributes`가 LF로 바꾼다 | 따로 할 일 없음. `core.autocrlf`는 바꾸지 않는다 (`git.md` §5) |
 
-## 7. 우회 금지
+## 8. 우회 금지
 
 - `git commit --no-verify`는 hook을 건너뛴다. 쓰지 않는다. 오탐이면 검사 규칙을 고친다(규칙과 테스트는 `tools/checks/rules/`, 기록은 `02-agent-framework/components/`).
 - 우회한 커밋도 Phase 3 이후 build(CI)가 다시 검사한다(`enforcement.md` §1).

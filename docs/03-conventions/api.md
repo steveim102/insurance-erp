@@ -34,7 +34,7 @@ Content-Type: application/problem+json
   "title": "Conflict",
   "status": 409,
   "detail": "2026-11월 수당은 이미 마감되었습니다.",
-  "code": "COMM-0003",
+  "code": "COMM_ALREADY_CLOSED",
   "traceId": "8f3a...",
   "errors": [ { "field": "...", "reason": "..." } ]
 }
@@ -53,8 +53,65 @@ Content-Type: application/problem+json
 |---|---|---|
 | 1 | Controller는 응답을 공통 래퍼 클래스로 감싸지 않는다 | build (ArchUnit) |
 | 2 | 에러는 예외로 던지고, 변환은 frmk의 공통 예외 처리기(`@RestControllerAdvice`)가 한다. Controller에서 try-catch로 응답을 만들지 않는다 | build (ArchUnit) + skill |
-| 3 | 업무 에러 코드는 `{서비스 약어}-{4자리}` (예: `COMM-0003`, `ORG-0001`). 서비스별 enum으로 정의하고 frmk의 `BaseErrorCode` 인터페이스를 구현한다 | skill + CLAUDE.md |
+| 3 | 업무 에러 코드는 `{서비스 약어}_{enum 상수 이름}` (예: `COMM_ALREADY_CLOSED`, `ORG_AGENT_NOT_FOUND`). 서비스별 enum으로 정의하고 frmk의 `ErrorCode` 인터페이스를 구현한다 | skill + CLAUDE.md. 형식은 서비스가 작성한 `ErrorCodeVerifier` 테스트가 build에서 검사 |
 | 4 | `traceId`를 항상 넣는다 (로그 추적용) | frmk 자동 |
+
+**예외 체계 (frmk-core `com.insuranceerp.frmk.core.error`)**
+
+**결정: HTTP 상태는 에러 코드가 정한다. `ErrorCode`가 코드·상태·메시지 템플릿을 함께 가지고, 예외는 `BusinessException`과 `SystemException` 두 가지만 던진다.**
+
+```java
+public enum CommErrorCode implements ErrorCode {
+    ALREADY_CLOSED("COMM_ALREADY_CLOSED", 409, "{0} 수당은 이미 마감되었습니다.");
+    ...
+}
+
+throw new BusinessException(CommErrorCode.ALREADY_CLOSED, "2026-11월");   // 409, detail = "2026-11월 수당은 ..."
+throw new BusinessException(BaseErrorCode.DATA_NOT_FOUND, "설계사 A0011"); // 404, 공통 코드
+throw new SystemException(BaseErrorCode.SERVICE_UNAVAILABLE, e);           // 503, 원인 e는 로그에만
+```
+
+| 예외 | 언제 | 상태 |
+|---|---|---|
+| `BusinessException` | 업무 규칙 위반, 대상 없음 등 예상할 수 있는 오류 | 주로 4xx |
+| `SystemException` | 외부 시스템 장애, 예상하지 못한 상태. 원인만 주면 `SYSTEM_ERROR`(500) | 5xx |
+
+- 이유: 던지는 방법이 한 가지라 skill·리뷰가 단순하다. 같은 코드가 호출 위치마다 다른 상태로 나가는 불일치가 생기지 않는다.
+- 검토한 대안: 상태별 예외 클래스(`NotFoundException`, `ConflictException`). 던지는 쪽에서 상태가 보이지만, 같은 코드를 다른 예외로 던지면 상태가 달라진다. 코드 번호 대역으로 상태 매핑(예: `1xxx`=404)은 규칙을 외워야 하고 실수가 숨는다.
+- 메시지는 enum에 한국어 템플릿(`MessageFormat`)으로 둔다. 코드와 문구가 한 줄에 있어 누락이 없다. 다국어는 지원하지 않는다. 작은따옴표는 `''`로 쓴다.
+- frmk 공통 코드는 약어 없이 상수 이름 그대로다(`BaseErrorCode`). 서비스 코드는 항상 약어로 시작하므로 겹치지 않는다.
+- 서비스는 단위 테스트에서 `ErrorCodeVerifier.verify(CommErrorCode.class, "COMM")`을 호출한다. 코드가 `{약어}_{상수 이름}`과 같은지, UPPER_SNAKE_CASE인지, 중복·상태 범위(400~599)·빈 메시지를 검사한다.
+
+**공통 코드 (`BaseErrorCode`)**
+
+**결정: 서비스가 직접 던지는 범용 코드는 `DATA_NOT_FOUND`·`DUPLICATED` 두 개로 고정한다. 나머지 공통 코드는 frmk가 Spring·DB 예외를 바꿀 때만 쓴다. 업무 규칙 오류는 서비스 코드로 만든다.**
+
+| 코드 | 상태 | 누가 내나 | enum 추가 |
+|---|---|---|---|
+| `INVALID_INPUT` | 400 | web: `@Valid` 실패, 타입 오류, 깨진 JSON (`errors`에 필드별 사유) | 3-3 ✅ |
+| `UNAUTHORIZED` | 401 | web: 인증 없음·만료 | 3-4 |
+| `ACCESS_DENIED` | 403 | web: 권한 없음 | 3-4 |
+| `API_NOT_FOUND` | 404 | web: 없는 URL | 3-4 |
+| `DATA_NOT_FOUND` | 404 | **서비스**: 대상 데이터 없음. 인자로 대상을 준다 (`"설계사 A0011"`) | 3-3 ✅ |
+| `METHOD_NOT_ALLOWED` | 405 | web: 지원하지 않는 HTTP 메서드 | 3-4 |
+| `DUPLICATED` | 409 | **서비스**: 등록 전 중복 확인. data: DB 유니크 제약 위반 | 3-3 ✅ (data 변환은 3-5) |
+| `DATA_IN_USE` | 409 | data: 참조 중이라 삭제 불가 (FK 제약 위반) | 3-5 |
+| `PAYLOAD_TOO_LARGE` | 413 | web: 업로드 크기 초과 | 3-4 |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | web: Content-Type 오류 | 3-4 |
+| `SYSTEM_ERROR` | 500 | web: 처리하지 않은 예외. `SystemException(cause)` | 3-3 ✅ |
+| `SERVICE_UNAVAILABLE` | 503 | web·data: DB·다른 서비스 장애 | 3-3 ✅ |
+
+- 이유: 흔한 CRUD 오류(없음·중복)마다 서비스가 `ORG_AGENT_NOT_FOUND` 같은 코드를 만들지 않게 한다. 범용 코드는 클라이언트가 코드만으로 대상을 구분할 수 없으므로(`detail`에는 나온다) 두 개로 제한한다.
+- 검토한 대안: 범용 템플릿을 넓게 허용(필수값 누락, 수정 불가 등). 원본 workspace는 이 방식으로 공통 템플릿이 60개를 넘고 비슷한 문구가 반복됐다(`exception_common_required2` 등). 범용 코드를 추가하려면 이 문서에서 결정한다.
+- enum 상수는 그 코드를 내는 변환 코드와 함께 추가한다(쓰는 곳 없는 코드를 두지 않는다).
+- 파일 관련 코드(예: 파일 없음)는 파일 기능을 만들 때 정한다.
+
+**에러 코드 형식: 이름 코드 (2026-12-16 번호 형식에서 변경)**
+
+- 처음에는 `{약어}-{4자리}`(예: `COMM-0003`) 번호 형식으로 정했다. 응답·로그만 보고 뜻을 알 수 없어 이름 형식으로 바꿨다.
+- 이유: 클라이언트·운영자가 코드표 없이 뜻을 안다. Google API(`NOT_FOUND`)와 같은 방식이다.
+- 단점: enum 상수 이름이 API 계약이 된다. 이름을 바꾸면 클라이언트의 분기 코드가 깨진다. → `ErrorCodeVerifier`가 코드와 상수 이름이 같은지 검사해, 이름을 바꾸면 테스트가 실패하고 계약 변경이 드러난다. 이름을 바꿔야 하면 호환을 깨는 변경으로 다룬다(`git.md` §2 `!`).
+- 검토한 대안: frmk 공통 코드만 이름으로 바꾸고 서비스는 번호 유지. 형식이 두 가지가 되어 검증 규칙과 클라이언트 처리가 갈라진다.
 
 ### 1.3 서비스 간 호출 시 처리
 

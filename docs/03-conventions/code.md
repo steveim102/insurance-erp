@@ -54,19 +54,20 @@ Service 메서드: `add` · `adds` · `modify` · `modifys` · `remove` · `remo
 
 ### 3.1 frmk 공통 클래스: `Base` 접두어
 
-frmk가 **상속·구현용으로 제공하는** 공통 클래스와 인터페이스는 `Base` 접두어로 통일한다 (`Common`, `Abstract` 접두어는 쓰지 않는다).
+frmk가 서비스에 제공하는 **기본 타입**(상속·구현할 부모, 서비스가 그대로 쓰는 기본 값 집합)은 `Base` 접두어로 통일한다 (`Common`, `Abstract` 접두어는 쓰지 않는다).
 
 | 클래스 | 용도 | 쓰는 곳 |
 |---|---|---|
 | `BaseDomain` | 생성자·수정자·일시 등 감사(audit) 필드 | 도메인이 상속 |
-| `BaseReq` | 등록·수정·비페이징 조회 요청 공통 (요청자 정보) | `[Entity]AddReq`, `[Entity]ModifyReq`가 상속 |
-| `BasePageReq` | `page`, `pageSize`, `sortBy` | `[Entity]Req`(페이징 조회)가 상속 |
+| `BaseReq` | 등록·수정·비페이징 조회 요청 공통. `requestUserId`(요청자)는 frmk-web이 인증 정보로 채운다 | `[Entity]AddReq`, `[Entity]ModifyReq`가 상속 |
+| `BasePageReq` | `page`(1부터, 기본 1), `pageSize`(기본 20, 최대 1000), `sortBy` | `[Entity]Req`(페이징 조회)가 상속 |
 | `BasePageResponse<T>` | `{content, page, pageSize, totalCount}` | `findPage` 반환 (`api.md` §1.1) |
 | `BaseMapper<T>` | 기본 CRUD(insert/update/delete/select) | `[Entity]Mapper`가 상속 |
-| `BaseErrorCode` | 업무 에러 코드 인터페이스 | 서비스별 에러 코드 enum이 구현 (`api.md` §1.2) |
+| `BaseErrorCode` | 공통 에러 코드 enum (`DATA_NOT_FOUND`, `DUPLICATED` 등) | 서비스가 그대로 던짐 (`api.md` §1.2) |
 
 - 이유: 이름만 보고 "frmk가 제공하는 부모"인지 바로 알 수 있고, skill·hook이 `Base*` 상속 여부를 검사하기 쉽다.
-- 공통 유틸리티·설정(예외 처리기, 필터)은 상속용이 아니므로 `Base`를 붙이지 않는다.
+- 공통 유틸리티·설정(예외 처리기, 필터, `MoneyUtils`, `ErrorCodeVerifier`)은 기본 타입이 아니므로 `Base`를 붙이지 않는다.
+- 예외: 서비스 에러 코드 enum이 구현하는 인터페이스는 `ErrorCode`다(`Base` 없음). 업무 코드에서 공통 코드를 `BaseErrorCode.DATA_NOT_FOUND`로 쓰는 것이 자연스러워, `Base`를 공통 코드 enum에 주었다 (2026-12-16). 처음 이름은 인터페이스 `BaseErrorCode`, 공통 코드 `FrmkErrorCode`였다. `Frmk`는 업무 개발자에게 뜻이 와닿지 않는 내부 이름이라 바꿨다.
 - 서비스 코드에서 새 클래스에 `Base` 접두어를 쓰지 않는다 (frmk 전용).
 
 강제 수단: **build** (ArchUnit: `Base*`는 frmk 패키지에만) + **skill**
@@ -79,7 +80,26 @@ frmk가 **상속·구현용으로 제공하는** 공통 클래스와 인터페�
 | 2 | 반올림은 `RoundingMode`를 항상 명시한다 | 반올림 방식 누락은 원 단위 오차 | hook |
 | 3 | 금액 계산 메서드는 단위 테스트가 반드시 있다 | 성공 기준: **금액 계산 테스트 누락 0건** | hook (커밋 시) + build |
 
-> "금액 계산 메서드"를 어떻게 식별할지(어노테이션 / 이름 규칙 / 패키지)는 `02-agent-framework/`에서 정한다.
+**금액 계산 메서드 식별: `@MoneyCalc`** (frmk-core `com.insuranceerp.frmk.core.money`)
+
+- 금액·요율을 받아 금액을 계산(곱셈·나눗셈·반올림·절사·배분·합산)하는 메서드에 붙인다. hook(H03)과 ArchUnit이 이 어노테이션으로 대상을 찾는다.
+- 이유: 이름·패키지 제약 없이 정확히 찾는다. 검토한 대안: 이름 규칙(`calc*`, 금액이 아닌 계산도 걸리고 이름을 바꾸면 빠짐), 패키지 규칙(`..calc..`, 기능 우선 패키지에 층이 하나 늘어남).
+- 붙이기를 잊는 것은 hook이 잡지 못한다. skill 템플릿과 리뷰가 보완한다.
+
+**금액 유틸: `MoneyUtils`** (BigDecimal 정적 유틸)
+
+| 메서드 | 용도 |
+|---|---|
+| `multiply` / `divide(a, b, scale, RoundingMode)` | 곱셈·나눗셈 후 자리 맞춤. 무한소수에서도 실패하지 않음 |
+| `round(amount, scale, RoundingMode)`, `toWon(amount, RoundingMode)` | 자리 맞춤, 원 단위 |
+| `roundToUnit(amount, unit, RoundingMode)` | 10원·100원 단위 절사·반올림 |
+| `sum(amounts)` | 합계. `null` 요소가 있으면 실패 |
+| `nullToZero`, `isSameAmount` | `null`을 드러나게 0으로, 자릿수 무시 비교(`100` = `100.00`) |
+
+- 반올림이 생기는 메서드는 `RoundingMode`가 필수 인자다. 기본값을 두지 않는다. 반올림·절사 방식은 상품·업무마다 다르고, 호출하는 코드에서 보여야 리뷰할 수 있다.
+- `double`을 받는 메서드는 두지 않는다. `null`을 0으로 자동 변환하지 않는다(빠진 금액이 숨는다).
+- 검토한 대안: `Money` 값 객체. 타입으로 금액을 구분해 가장 안전하지만, MyBatis TypeHandler·Jackson 직렬화·이벤트 계약까지 data·web·event 모듈 전체에 작업이 퍼진다.
+- 음수의 `DOWN`은 0 쪽으로 절사한다(`-12,345` → `-12,340`). 음의 무한대 쪽은 `FLOOR`를 쓴다.
 
 ## 5. 문서로 두지 않고 skill 템플릿으로 옮길 것
 
@@ -104,4 +124,4 @@ frmk가 **상속·구현용으로 제공하는** 공통 클래스와 인터페�
 - 이유: 설정 항목이 없는 포맷터라 스타일 논쟁과 설정 파일 관리가 없다. google-java-format 기반이지만 4칸·120자라 기존 Java 코드와 모양이 가깝고, 체이닝을 호출마다 나눠 금액 계산 흐름을 읽기 쉽다.
 - 검토한 대안: Google AOSP(100자, 체이닝 줄바꿈이 덜 읽기 쉬움), Eclipse 포맷터 XML(규칙을 직접 정하고 관리해야 함).
 - 강제: `mvn verify`에서 `spotless:check`가 어긋난 파일을 찾으면 빌드가 실패한다. `mvn spotless:apply`로 고친다. 빌드가 자동으로 고치게(apply) 하지 않는 이유: 검사가 아니게 되어 CI가 어떤 스타일이든 통과시킨다.
-- 설정 위치: `frmk/frmk-parent/pom.xml` (`02-agent-framework/enforcement.md` §4.2). IDE 설정은 `guides/dev-setup.md` §5.
+- 설정 위치: `frmk/frmk-parent/pom.xml` (`02-agent-framework/enforcement.md` §4.2). IDE 설정은 `guides/dev-setup.md` §5·§6.

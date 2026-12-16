@@ -51,7 +51,7 @@
 |---|---|---|---|---|---|
 | H01 | 금액·요율 필드에 `double`/`float` 사용 | code §금액 1 | 편집·커밋 | 차단 | ✓ ArchUnit |
 | H02 | `setScale`/`divide`에 `RoundingMode` 누락 | code §금액 2 | 편집·커밋 | 차단 | |
-| H03 | 금액 계산 메서드의 단위 테스트 누락 | code §금액 3 | 커밋 | 차단 | ✓ |
+| H03 | 금액 계산 메서드(`@MoneyCalc`, `code.md` §4)의 단위 테스트 누락 | code §금액 3 | 커밋 | 차단 | ✓ |
 | H04 | migration 파일 이름 `V{yyyyMMddHHmm}__{snake}.sql` | db 1 | 편집·커밋 | 차단 | |
 | H05 | 이미 커밋한 migration 파일 수정 | db 2 | 커밋 | 차단 | ✓ `flyway validate` |
 | H06 | SQL에 스키마 이름 사용 | db 4 | 편집·커밋 | 차단 | |
