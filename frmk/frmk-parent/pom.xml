@@ -24,6 +24,9 @@
         <spring-cloud.version>2025.1.5</spring-cloud.version>
         <mybatis-spring-boot.version>4.1.0</mybatis-spring-boot.version>
         <flatten-maven-plugin.version>1.10.0</flatten-maven-plugin.version>
+        <exec-maven-plugin.version>3.7.0</exec-maven-plugin.version>
+        <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
+        <palantir-java-format.version>2.103.0</palantir-java-format.version>
     </properties>
 
     <dependencyManagement>
@@ -98,6 +101,115 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- 빌드 환경과 의존성 버전 규칙 (ADR 0006, enforcement.md §4.2).
+                 버전은 spring-boot-starter-parent가 관리한다 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>enforce</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                                <requireJavaVersion>
+                                    <version>[21,)</version>
+                                </requireJavaVersion>
+                                <banDuplicatePomDependencyVersions/>
+                                <!-- 버전 범위·LATEST·외부 SNAPSHOT 금지. frmk 자신의 SNAPSHOT은 허용 -->
+                                <banDynamicVersions>
+                                    <ignores>
+                                        <ignore>com.insuranceerp:*</ignore>
+                                    </ignores>
+                                </banDynamicVersions>
+                                <!-- 한 아티팩트만 버전을 바꾸면 같은 그룹과 버전이 어긋나 실패한다.
+                                     규칙 하나 안의 패턴은 모두 같은 버전이어야 하므로 그룹마다 나눈다 -->
+                                <requireSameVersions>
+                                    <dependencies>
+                                        <dependency>org.springframework.boot:*</dependency>
+                                    </dependencies>
+                                </requireSameVersions>
+                                <requireSameVersions>
+                                    <dependencies>
+                                        <dependency>org.springframework:*</dependency>
+                                    </dependencies>
+                                </requireSameVersions>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Java 코드 스타일: Palantir. 어긋나면 verify에서 실패하고 mvn spotless:apply로 고친다 (code.md §6) -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless-maven-plugin.version}</version>
+                <configuration>
+                    <java>
+                        <palantirJavaFormat>
+                            <version>${palantir-java-format.version}</version>
+                        </palantirJavaFormat>
+                        <removeUnusedImports/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>spotless-check</id>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- 빌드할 때 Git hook을 연결한다. clone 후 수동 설정을 잊어도 첫 빌드부터 hook이 돈다 (enforcement.md §2).
+             .git이 없는 환경(소스만 복사한 Docker 빌드 등)에서는 꺼진다.
+             maven.multiModuleProjectDirectory는 .mvn/이 있는 저장소 루트를 가리킨다 -->
+        <profile>
+            <id>git-hooks</id>
+            <activation>
+                <file>
+                    <exists>${maven.multiModuleProjectDirectory}/.git</exists>
+                </file>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>${exec-maven-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>git-hooks-path</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>git</executable>
+                                    <arguments>
+                                        <argument>-C</argument>
+                                        <argument>${maven.multiModuleProjectDirectory}</argument>
+                                        <argument>config</argument>
+                                        <argument>core.hooksPath</argument>
+                                        <argument>.githooks</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
