@@ -23,16 +23,18 @@ $ git config core.hooksPath
 .githooks
 ```
 
-Claude Code를 쓰지 않는 개발자는 clone 후 위 설정을 직접 한 번 실행한다. Phase 3에서 Maven 빌드가 자동으로 설정한다.
+Claude Code를 쓰지 않는 개발자는 Maven 빌드(`mvn validate` 이상)가 같은 설정을 한다(`enforcement.md` §4.2). 빌드 전에 커밋하려면 위 설정을 직접 한 번 실행한다.
 
 ## 검증 기록
 
 | 일자 | 상황 | 결과 |
 |---|---|---|
 | 2026-12-11 | 세션 시작 후 `git config core.hooksPath` 확인 | `.githooks` ✓. 이후 모든 커밋에서 pre-commit·commit-msg가 실행됨 |
+| 2026-12-16 | 설정을 지운 뒤 루트에서 `mvn clean verify`, 다시 지운 뒤 `frmk/frmk-core`에서 `mvn validate` | 두 경우 모두 `.githooks` ✓ |
+| 2026-12-16 | `.git` 없이 소스만 복사한 폴더에서 `mvn validate` | profile이 꺼져 git을 실행하지 않고 빌드 성공 ✓ |
 
 ## 실패 사례와 개선 이력
 
 | 일자 | 무엇이 잘못됐나 | 원인 | 개선 | 커밋 |
 |---|---|---|---|---|
-| 2026-12-11 | 한계: Claude Code를 쓰지 않으면 설정되지 않음 | SessionStart는 Claude Code 세션에서만 실행 | Phase 3 Maven 빌드에서 자동 설정(`enforcement.md` §4) | - |
+| 2026-12-11 | 한계: Claude Code를 쓰지 않으면 설정되지 않음 | SessionStart는 Claude Code 세션에서만 실행 | Maven 빌드에서 자동 설정(`enforcement.md` §4.2) | Phase 3-2 build 커밋 |

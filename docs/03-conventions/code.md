@@ -89,3 +89,19 @@ frmk가 **상속·구현용으로 제공하는** 공통 클래스와 인터페�
 - Validation 어노테이션·정규식 목록, `@Size`를 컬럼 길이에서 생성
 - Mapper 메서드 선언 순서, extended XML 규칙, SQL ID 주석
 - 클래스·메서드 주석 형식
+
+## 6. 코드 스타일
+
+**결정: Java 코드 스타일은 Palantir Java Format으로 통일하고, build(Spotless)가 강제한다.**
+
+| 항목 | 값 |
+|---|---|
+| 들여쓰기 | 공백 4칸 |
+| 줄 길이 | 120자 |
+| import | 정렬, 쓰지 않는 import 제거 |
+| 람다·스트림 체이닝 | 호출마다 줄을 나눈다 |
+
+- 이유: 설정 항목이 없는 포맷터라 스타일 논쟁과 설정 파일 관리가 없다. google-java-format 기반이지만 4칸·120자라 기존 Java 코드와 모양이 가깝고, 체이닝을 호출마다 나눠 금액 계산 흐름을 읽기 쉽다.
+- 검토한 대안: Google AOSP(100자, 체이닝 줄바꿈이 덜 읽기 쉬움), Eclipse 포맷터 XML(규칙을 직접 정하고 관리해야 함).
+- 강제: `mvn verify`에서 `spotless:check`가 어긋난 파일을 찾으면 빌드가 실패한다. `mvn spotless:apply`로 고친다. 빌드가 자동으로 고치게(apply) 하지 않는 이유: 검사가 아니게 되어 CI가 어떤 스타일이든 통과시킨다.
+- 설정 위치: `frmk/frmk-parent/pom.xml` (`02-agent-framework/enforcement.md` §4.2). IDE 설정은 `guides/dev-setup.md` §5.

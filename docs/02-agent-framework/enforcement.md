@@ -41,7 +41,7 @@
 - 주의: `.git/hooks/`는 저장소에 올라가지 않는다. 그래서 hook 파일은 `.githooks/`에 두고 `core.hooksPath`로 연결한다. 연결을 잊는 경우는 build가 잡는다.
 - `core.hooksPath` 자동 설정:
   - Claude Code `SessionStart` hook이 세션 시작 시 설정한다 (Phase 2, `.claude/settings.json`).
-  - Maven 빌드 시 설정한다 (Phase 3). Claude를 쓰지 않는 개발자도 첫 빌드 후 적용된다.
+  - Maven 빌드 시 설정한다 (Phase 3, §4.2). Claude를 쓰지 않는 개발자도 첫 빌드 후 적용된다.
 - 두 hook 모두 `tools/checks/run.sh`를 거친다. `run.sh`는 Python 3.9 이상(`python3` → `python` 순)을 찾고, 없으면 경고 후 통과시킨다(build가 최종 방어선).
 - 결과는 **차단**(error)과 **경고**(warn) 두 종류다. 경고는 메시지만 출력하고 통과시킨다.
 
@@ -84,7 +84,7 @@
 - 시크릿 = 그 값만 알면 남이 시스템에 들어올 수 있는 값(비밀번호, 토큰, 서명 키). git 이력에 남으므로 커밋 **전에** 막는다. 이미 커밋된 값은 폐기 후 재발급한다.
 - S02는 오탐(테스트용 값 등)이 있어 경고로 둔다. 코드는 따옴표 문자열만, 설정 파일(yml·properties·.env)은 따옴표 없는 값도 본다. `${ENV_NAME}`, `<...>`, `null` 같은 자리표시자는 통과한다.
 - 출력에는 시크릿 원문을 쓰지 않는다(앞 1~4글자만 표시). 검사 결과도 로그·AI 컨텍스트로 퍼지기 때문이다.
-- 포맷(F01~F05)은 **텍스트 위생**만 본다. Java 코드 스타일은 Phase 3에서 build(Spotless)로 강제한다. 우회할 수 없는 build가 최종 방어선이기 때문이다(§1).
+- 포맷(F01~F05)은 **텍스트 위생**만 본다. Java 코드 스타일은 build(Spotless, §4.2)가 강제한다. 우회할 수 없는 build가 최종 방어선이기 때문이다(§1).
   - F01·F02는 파일이 사실상 깨지는 경우라 차단한다. UTF-16 파일은 git이 바이너리로 처리해 diff와 다른 검사가 모두 동작하지 않는다(2026-12-11 README 사례). BOM은 셸 스크립트 첫 줄(`#!`)을 깨뜨린다.
   - F03~F05는 동작에 영향이 없어 경고로 둔다. 같은 위반이 여러 줄이면 첫 줄과 줄 수만 한 번 알린다.
   - 예외 이유: `*.ps1`은 Windows PowerShell 5.1이 BOM 없는 UTF-8을 ANSI로 읽는다. `*.md`는 줄 끝 공백 2칸이 줄바꿈 문법이다. `Makefile`은 탭이 문법이다.
@@ -118,7 +118,7 @@ tools/checks/
 
 | 수단 | 항목 | 만드는 Phase |
 |---|---|---|
-| build | ArchUnit 규칙(레이어 방향, 기능 간 호출, `@Transactional`, 래퍼 금지, try-catch 금지, `Base*` 위치, `KafkaTemplate` 직접 사용 금지), 계약 테스트, `flyway validate`, `core.hooksPath` 자동 설정, Maven Enforcer(서비스가 Spring 버전을 직접 쓰지 않음, ADR 0006) | 3 (frmk) |
+| build | ArchUnit 규칙(레이어 방향, 기능 간 호출, `@Transactional`, 래퍼 금지, try-catch 금지, `Base*` 위치, `KafkaTemplate` 직접 사용 금지), 계약 테스트, `flyway validate`, `core.hooksPath` 자동 설정 ✅, Maven Enforcer(서비스가 Spring 버전을 직접 쓰지 않음, ADR 0006) ✅, Spotless(Java 코드 스타일) ✅ (✅ 표시는 §4.2) | 3 (frmk) |
 | skill | Controller skeleton, 에러 코드 enum, DDL 생성(감사 컬럼·타입), 이벤트 발행(토픽·과거형·날짜 형식) | 5 |
 | CLAUDE.md | 롤백은 새 버전 파일, 이벤트 이름 과거형, 호환 깨짐 시 `.v2`, 에러 코드 형식, 클래스·메서드 이름 | 2 (✅ §4.1) |
 
@@ -136,6 +136,23 @@ tools/checks/
 | `services/CLAUDE.md` | 클래스·메서드 이름, 에러 코드 형식, 이벤트 이름 과거형, 호환 깨짐 시 `.v2` | 2 |
 | `frmk/CLAUDE.md` | `Base*` 접두어 등 frmk 규칙 | 3 |
 | `batch/CLAUDE.md` | Job 규칙 | 6 |
+
+### 4.2 build 강제: frmk-parent 플러그인
+
+**결정: 빌드 규칙은 `frmk/frmk-parent/pom.xml`에 두어, 이를 상속하는 frmk 모듈·platform·services·batch에 모두 적용한다(ADR 0007 §3).**
+
+| 플러그인 | 실행 시점 | 하는 일 | 위반 시 |
+|---|---|---|---|
+| Maven Enforcer | validate | Maven 3.9 이상, Java 21 이상, 같은 의존성 중복 선언 금지, 버전 범위·`LATEST`·외부 SNAPSHOT 금지(`com.insuranceerp:*` 제외), Spring Boot(`org.springframework.boot:*`)와 Spring Framework(`org.springframework:*`) 아티팩트 버전이 그룹마다 하나 | 빌드 실패 |
+| exec (`git-hooks` profile) | validate | `git config core.hooksPath .githooks` (§2) | - |
+| Spotless | verify | Palantir 포맷 검사(`03-conventions/code.md` §6) | 빌드 실패. `mvn spotless:apply`로 수정 |
+
+- **Spring 버전 직접 지정 금지(ADR 0006)**: 서비스가 starter 하나에 `<version>`을 쓰면 그 아티팩트만 다른 버전이 되어 `requireSameVersions`가 실패한다. 규칙 하나 안의 패턴은 모두 같은 버전이어야 하므로 Boot(4.1.x)와 Framework(7.0.x)는 규칙을 나눈다.
+- **한계**: 서비스가 BOM 버전 속성(예: `spring-framework.version`)을 바꾸면 그룹 전체가 함께 바뀌어 잡히지 않는다. Spring Cloud는 하위 프로젝트마다 아티팩트 버전이 달라 같은 규칙을 걸 수 없다. 둘 다 POM 리뷰에서 확인한다. `<version>` 직접 지정을 전부 막는 커스텀 Enforcer 규칙은 유지 비용(규칙 모듈·테스트) 때문에 두지 않았다.
+- **`core.hooksPath` profile은 `.git`이 있을 때만 켠다**: 소스만 복사한 Docker 빌드처럼 `.git`이 없는 환경에서 git 명령이 실패해 빌드가 깨지지 않게 하기 위해서다.
+  - 저장소 루트는 `maven.multiModuleProjectDirectory`로 찾는다. 이 값은 `.mvn/` 폴더가 있는 가장 가까운 상위 폴더다. 그래서 루트에 `.mvn/maven.config`(내용 없음)를 둔다. 하위 모듈만 빌드해도(`cd frmk/frmk-core && mvn validate`) 루트를 가리킨다.
+  - 모듈마다 실행되지만 같은 값을 다시 쓸 뿐이라 결과가 같다.
+- **플러그인 버전**: Enforcer는 `spring-boot-starter-parent`가 관리하는 버전을 쓴다. exec·Spotless·Palantir 버전은 `frmk-parent`의 properties에서 관리한다.
 
 ## 5. 리뷰 agent: convention-reviewer
 
