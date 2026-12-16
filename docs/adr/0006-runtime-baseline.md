@@ -43,5 +43,5 @@
 |---|---|
 | OSS 지원이 2027-07-31에 끝난다. 그 전에 Boot 4.2 + Cloud 2026.0으로 올려야 한다 | 업그레이드를 Phase 9(운영) 전 필수 작업으로 둔다. 버전은 frmk 부모 POM 한 곳에서만 관리해 한 번에 올린다 |
 | 서비스마다 버전이 달라질 수 있다 | 서비스는 frmk 부모 POM의 BOM(Spring Boot, Spring Cloud)을 상속하고 버전을 직접 쓰지 않는다. Maven Enforcer로 빌드에서 검사한다(Phase 3) |
-| Boot 4(Framework 7)는 Boot 3과 API가 다르다(Jackson 3, Servlet 6.1, 3.x deprecated API 제거). workspace(Boot 3) 코드를 그대로 옮기면 깨진다 | workspace 코드는 구조만 참고하고, skill 템플릿은 Boot 4 API로 작성한다. frmk 첫 빌드에서 MyBatis(`mybatis-spring-boot-starter` 4.0.x) 등 라이브러리 호환을 확인한다 |
+| Boot 4(Framework 7)는 Boot 3과 API가 다르다(Jackson 3, Servlet 6.1, 3.x deprecated API 제거). workspace(Boot 3) 코드를 그대로 옮기면 깨진다 | workspace 코드는 구조만 참고하고, skill 템플릿은 Boot 4 API로 작성한다. frmk 첫 빌드에서 라이브러리 호환을 확인한다. MyBatis는 Boot 4.1을 지원하는 `mybatis-spring-boot-starter` 4.1.x를 쓴다(2026-12-15 frmk 골격 빌드에서 4.1.0 확인) |
 | Java 21은 최신 LTS(25)보다 지원 기간이 짧다 | Java 업그레이드는 Boot 업그레이드와 별도로 판단하고, 필요하면 새 ADR로 남긴다 |
