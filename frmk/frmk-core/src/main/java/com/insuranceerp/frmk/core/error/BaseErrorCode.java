@@ -10,10 +10,16 @@ package com.insuranceerp.frmk.core.error;
  */
 public enum BaseErrorCode implements ErrorCode {
     INVALID_INPUT("INVALID_INPUT", 400, "입력값이 올바르지 않습니다."),
+    UNAUTHORIZED("UNAUTHORIZED", 401, "인증이 필요합니다."),
+    ACCESS_DENIED("ACCESS_DENIED", 403, "권한이 없습니다."),
+    API_NOT_FOUND("API_NOT_FOUND", 404, "요청한 API를 찾을 수 없습니다."),
     /** 인자: 찾는 대상. 예: {@code "설계사 A0011"} */
     DATA_NOT_FOUND("DATA_NOT_FOUND", 404, "{0}을(를) 찾을 수 없습니다."),
+    METHOD_NOT_ALLOWED("METHOD_NOT_ALLOWED", 405, "지원하지 않는 요청 방식입니다."),
     /** 인자: 중복된 대상. 예: {@code "설계사 코드 A0011"} */
     DUPLICATED("DUPLICATED", 409, "{0}이(가) 이미 등록되어 있습니다."),
+    PAYLOAD_TOO_LARGE("PAYLOAD_TOO_LARGE", 413, "요청 크기가 허용 범위를 넘었습니다."),
+    UNSUPPORTED_MEDIA_TYPE("UNSUPPORTED_MEDIA_TYPE", 415, "지원하지 않는 요청 형식입니다."),
     SYSTEM_ERROR("SYSTEM_ERROR", 500, "시스템 오류가 발생했습니다."),
     SERVICE_UNAVAILABLE("SERVICE_UNAVAILABLE", 503, "일시적으로 서비스를 이용할 수 없습니다.");
 

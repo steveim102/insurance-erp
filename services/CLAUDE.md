@@ -15,6 +15,10 @@
 - 업무 에러 코드는 `{서비스 약어}_{enum 상수 이름}`(예: `ORG_AGENT_NOT_FOUND`)으로, 서비스별 enum에 정의하고 `ErrorCode`를 구현한다. 상수 이름을 바꾸면 응답 코드가 바뀌므로 호환을 깨는 변경이다 (`docs/03-conventions/api.md` §1.2 규칙 3)
 - 오류는 `BusinessException`(예상 가능한 업무 오류) 또는 `SystemException`(장애)으로 던진다. 대상 없음·중복은 공통 코드 `BaseErrorCode.DATA_NOT_FOUND`·`DUPLICATED`를 쓰고, 그 외 업무 규칙 오류는 서비스 코드를 만든다. 에러 코드 enum마다 `ErrorCodeVerifier.verify(enum, "약어")`를 부르는 단위 테스트를 둔다 (`api.md` §1.2 예외 체계)
 
+## 사용자
+
+- 현재 사용자는 `UserContextHolder.require()`(역할 확인은 `requireRole`)로 꺼낸다. `X-User-*` 헤더를 직접 읽지 않는다. 요청자 ID는 `BaseReq.requestUserId`에 frmk가 채운다 (`docs/03-conventions/api.md` §1.5)
+
 ## 금액
 
 - 금액 계산 메서드에는 `@MoneyCalc`를 붙인다. 붙인 메서드는 단위 테스트가 있어야 한다 (`docs/03-conventions/code.md` §4)

@@ -35,7 +35,8 @@ Content-Type: application/problem+json
   "status": 409,
   "detail": "2026-11월 수당은 이미 마감되었습니다.",
   "code": "COMM_ALREADY_CLOSED",
-  "traceId": "8f3a...",
+  "instance": "/commission/allowance/allowances/123",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
   "errors": [ { "field": "...", "reason": "..." } ]
 }
 ```
@@ -89,21 +90,22 @@ throw new SystemException(BaseErrorCode.SERVICE_UNAVAILABLE, e);           // 50
 | 코드 | 상태 | 누가 내나 | enum 추가 |
 |---|---|---|---|
 | `INVALID_INPUT` | 400 | web: `@Valid` 실패, 타입 오류, 깨진 JSON (`errors`에 필드별 사유) | 3-3 ✅ |
-| `UNAUTHORIZED` | 401 | web: 인증 없음·만료 | 3-4 |
-| `ACCESS_DENIED` | 403 | web: 권한 없음 | 3-4 |
-| `API_NOT_FOUND` | 404 | web: 없는 URL | 3-4 |
+| `UNAUTHORIZED` | 401 | web: 사용자 헤더 없음 (`UserContextHolder.require()`) | 3-4 ✅ |
+| `ACCESS_DENIED` | 403 | web: 역할 없음 (`UserContextHolder.requireRole()`) | 3-4 ✅ |
+| `API_NOT_FOUND` | 404 | web: 없는 URL | 3-4 ✅ |
 | `DATA_NOT_FOUND` | 404 | **서비스**: 대상 데이터 없음. 인자로 대상을 준다 (`"설계사 A0011"`) | 3-3 ✅ |
-| `METHOD_NOT_ALLOWED` | 405 | web: 지원하지 않는 HTTP 메서드 | 3-4 |
+| `METHOD_NOT_ALLOWED` | 405 | web: 지원하지 않는 HTTP 메서드 | 3-4 ✅ |
 | `DUPLICATED` | 409 | **서비스**: 등록 전 중복 확인. data: DB 유니크 제약 위반 | 3-3 ✅ (data 변환은 3-5) |
 | `DATA_IN_USE` | 409 | data: 참조 중이라 삭제 불가 (FK 제약 위반) | 3-5 |
-| `PAYLOAD_TOO_LARGE` | 413 | web: 업로드 크기 초과 | 3-4 |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | web: Content-Type 오류 | 3-4 |
+| `PAYLOAD_TOO_LARGE` | 413 | web: 업로드 크기 초과 | 3-4 ✅ |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | web: Content-Type 오류 | 3-4 ✅ |
 | `SYSTEM_ERROR` | 500 | web: 처리하지 않은 예외. `SystemException(cause)` | 3-3 ✅ |
 | `SERVICE_UNAVAILABLE` | 503 | web·data: DB·다른 서비스 장애 | 3-3 ✅ |
 
 - 이유: 흔한 CRUD 오류(없음·중복)마다 서비스가 `ORG_AGENT_NOT_FOUND` 같은 코드를 만들지 않게 한다. 범용 코드는 클라이언트가 코드만으로 대상을 구분할 수 없으므로(`detail`에는 나온다) 두 개로 제한한다.
 - 검토한 대안: 범용 템플릿을 넓게 허용(필수값 누락, 수정 불가 등). 원본 workspace는 이 방식으로 공통 템플릿이 60개를 넘고 비슷한 문구가 반복됐다(`exception_common_required2` 등). 범용 코드를 추가하려면 이 문서에서 결정한다.
 - enum 상수는 그 코드를 내는 변환 코드와 함께 추가한다(쓰는 곳 없는 코드를 두지 않는다).
+- 표에 없는 Spring MVC 예외(파라미터 누락·타입 오류·406 등)는 응답 상태를 Spring이 정한 값으로 두고, 코드는 4xx면 `INVALID_INPUT`, 5xx면 `SYSTEM_ERROR`(503은 `SERVICE_UNAVAILABLE`)로 준다 (frmk-web `GlobalExceptionHandler`).
 - 파일 관련 코드(예: 파일 없음)는 파일 기능을 만들 때 정한다.
 
 **에러 코드 형식: 이름 코드 (2026-12-16 번호 형식에서 변경)**
@@ -119,6 +121,33 @@ throw new SystemException(BaseErrorCode.SERVICE_UNAVAILABLE, e);           // 50
 |---|---|
 | `4xx` | 재시도하지 않는다 (요청이 틀림). 업무 에러로 처리한다 |
 | `5xx`, 타임아웃 | 정해진 횟수만 재시도하고, 계속 실패하면 차단한다 (circuit breaker, frmk 제공) |
+
+### 1.4 금액 JSON
+
+**결정: 금액·요율(`BigDecimal`)은 JSON 문자열로 보낸다. 예: `{"premium": "1250000.10", "rate": "0.035"}`**
+
+- 이유: JSON 숫자는 JavaScript가 double로 읽어 자릿수·정밀도가 바뀔 수 있다(`1250000.10` → `1250000.1`). 이벤트(`event.md` §3 규칙 3)와 같은 규칙이다.
+- 지수 표기 없이(`1E+3` → `"1000"`), 소수 자릿수는 값 그대로 보낸다.
+- 요청은 문자열·숫자를 모두 받는다. 숫자로 받아도 double을 거치지 않고 `BigDecimal`로 읽는다.
+- 강제: frmk-web이 모든 `BigDecimal`에 적용한다(`BigDecimalAsStringSerializer`).
+- 검토한 대안: 숫자 그대로. 화면 처리는 편하지만 정밀도 문제가 남고 이벤트 규칙과 달라진다.
+
+### 1.5 사용자·추적 헤더
+
+**결정: gateway는 JWT를 검증한 뒤 사용자 정보를 내부 헤더로 넘긴다. 서비스는 이 헤더만 믿는다 (ADR 0004).**
+
+| 헤더 | 값 | 넣는 곳 |
+|---|---|---|
+| `X-User-Id` | 사용자 ID | gateway. 클라이언트가 보낸 같은 이름 헤더는 지운다 |
+| `X-User-Roles` | 역할 목록, 쉼표 구분 (`AGENT,MANAGER`) | gateway. 클라이언트가 보낸 값은 지운다 |
+| `traceparent` | W3C Trace Context (`00-{traceId}-{spanId}-{flags}`) | gateway·서비스. Micrometer Tracing이 자동으로 만들고 전달한다 |
+
+- 헤더 이름 상수는 frmk-core `UserHeaders`에 있다. gateway(Phase 4)도 이 상수를 쓴다.
+- 서비스는 `UserContextHolder.require()` / `requireRole(역할)`로 사용자를 꺼낸다. 없으면 `UNAUTHORIZED`(401), 역할이 없으면 `ACCESS_DENIED`(403).
+- `BaseReq.requestUserId`는 본문·쿼리 값을 무시하고 `X-User-Id`로 덮어쓴다. 헤더가 없으면 `null`이다. 다른 사람 ID로 감사 컬럼을 위조하지 못하게 하기 위해서다.
+- 검토한 대안: JWT를 그대로 넘기고 서비스도 서명을 재검증. 내부망이 뚫려도 위조할 수 없지만, ADR 0004(검증은 gateway)를 바꾸고 모든 서비스에 Security 설정이 필요하다.
+- 한계: 서비스를 gateway 없이 직접 호출할 수 있으면 헤더를 위조할 수 있다. 서비스는 내부망에서만 접근 가능하게 둔다(ADR 0004 Consequences, Phase 9 배포 설정).
+- traceId는 에러 응답의 `traceId`와 로그(`[traceId-spanId]`)에 함께 남는다. 사용자가 알려 준 `traceId`로 로그를 찾는다. 추적 서버로 보내는 전송기(exporter)는 관측성 단계(Phase 9)에서 붙인다.
 
 ## 2. URL
 
