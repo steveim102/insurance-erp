@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.insuranceerp.frmk.data.testapp.SampleContractMapper">
+
+    <insert id="insert">
+        insert into t_sample_contract (cntr_no, agnt_id, frst_cret_user_id, frst_cret_dtm, last_chng_user_id, last_chng_dtm)
+        values (#{cntrNo}, #{agntId}, #{frstCretUserId}, #{frstCretDtm}, #{lastChngUserId}, #{lastChngDtm})
+    </insert>
+
+    <update id="update">
+        update t_sample_contract
+           set agnt_id = #{agntId}, last_chng_user_id = #{lastChngUserId}, last_chng_dtm = #{lastChngDtm}
+         where cntr_no = #{cntrNo}
+    </update>
+
+    <delete id="delete">
+        delete from t_sample_contract where cntr_no = #{cntrNo}
+    </delete>
+
+    <select id="selectOne" resultType="com.insuranceerp.frmk.data.testapp.SampleContract">
+        select * from t_sample_contract where cntr_no = #{cntrNo}
+    </select>
+
+    <sql id="searchFrom">
+          from t_sample_contract c
+          join t_sample_agent a on a.agnt_id = c.agnt_id
+        <where>
+            <if test="req.agntNm != null and req.agntNm != ''">
+                a.agnt_nm like #{req.agntNm} || '%'
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectList" resultType="com.insuranceerp.frmk.data.testapp.SampleContractRes">
+        select c.cntr_no, c.agnt_id, a.agnt_nm
+        <include refid="searchFrom"/>
+         order by ${orderBy}
+    </select>
+
+    <select id="selectPage" resultType="com.insuranceerp.frmk.data.testapp.SampleContractRes">
+        select c.cntr_no, c.agnt_id, a.agnt_nm
+        <include refid="searchFrom"/>
+         order by ${orderBy}
+         limit #{req.pageSize} offset #{req.offset}
+    </select>
+
+    <select id="selectCount" resultType="long">
+        select count(*)
+        <include refid="searchFrom"/>
+    </select>
+</mapper>

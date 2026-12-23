@@ -1,6 +1,6 @@
 package com.insuranceerp.frmk.web.testapp;
 
-import com.insuranceerp.frmk.core.domain.BaseReq;
+import com.insuranceerp.frmk.core.dto.BaseReq;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;

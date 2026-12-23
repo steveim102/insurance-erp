@@ -95,8 +95,8 @@ throw new SystemException(BaseErrorCode.SERVICE_UNAVAILABLE, e);           // 50
 | `API_NOT_FOUND` | 404 | web: 없는 URL | 3-4 ✅ |
 | `DATA_NOT_FOUND` | 404 | **서비스**: 대상 데이터 없음. 인자로 대상을 준다 (`"설계사 A0011"`) | 3-3 ✅ |
 | `METHOD_NOT_ALLOWED` | 405 | web: 지원하지 않는 HTTP 메서드 | 3-4 ✅ |
-| `DUPLICATED` | 409 | **서비스**: 등록 전 중복 확인. data: DB 유니크 제약 위반 | 3-3 ✅ (data 변환은 3-5) |
-| `DATA_IN_USE` | 409 | data: 참조 중이라 삭제 불가 (FK 제약 위반) | 3-5 |
+| `DUPLICATED` | 409 | **서비스**: 등록 전 중복 확인. data: DB 유니크 제약 위반 | 3-3 ✅, data 변환 3-5 ✅ |
+| `DATA_IN_USE` | 409 | data: 참조 중이라 삭제 불가 (delete의 FK 제약 위반) | 3-5 ✅ |
 | `PAYLOAD_TOO_LARGE` | 413 | web: 업로드 크기 초과 | 3-4 ✅ |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | web: Content-Type 오류 | 3-4 ✅ |
 | `SYSTEM_ERROR` | 500 | web: 처리하지 않은 예외. `SystemException(cause)` | 3-3 ✅ |
@@ -107,6 +107,21 @@ throw new SystemException(BaseErrorCode.SERVICE_UNAVAILABLE, e);           // 50
 - enum 상수는 그 코드를 내는 변환 코드와 함께 추가한다(쓰는 곳 없는 코드를 두지 않는다).
 - 표에 없는 Spring MVC 예외(파라미터 누락·타입 오류·406 등)는 응답 상태를 Spring이 정한 값으로 두고, 코드는 4xx면 `INVALID_INPUT`, 5xx면 `SYSTEM_ERROR`(503은 `SERVICE_UNAVAILABLE`)로 준다 (frmk-web `GlobalExceptionHandler`).
 - 파일 관련 코드(예: 파일 없음)는 파일 기능을 만들 때 정한다.
+
+**DB 예외 변환 (frmk-data)**
+
+**결정: frmk-data가 모든 Mapper 호출을 감싸 PostgreSQL 제약 위반을 에러 코드로 바꾼다. 변환은 Mapper에서 하므로 HTTP 요청·배치·이벤트 수신 어디서나 같은 코드가 나온다 (2026-12-17).**
+
+| DB 오류 (SQLState) | 결과 |
+|---|---|
+| 유니크 제약 위반 (`23505`) | `DUPLICATED`. 인자는 `"데이터"` 고정 → "데이터이(가) 이미 등록되어 있습니다." |
+| FK 제약 위반 (`23503`), delete | `DATA_IN_USE` |
+| FK 제약 위반 (`23503`), insert·update | `SYSTEM_ERROR`. 없는 부모를 참조한 것이므로 부모 확인을 빠뜨린 버그다 |
+| 그 외 | 바꾸지 않는다 (처리기가 `SYSTEM_ERROR`로 응답) |
+
+- `DUPLICATED`의 인자: DB 오류에서는 어떤 값이 중복인지 사용자에게 보일 말을 만들 수 없다. 제약 이름은 로그(첫 줄)에만 남긴다. 중복된 값이 담긴 상세(Detail) 줄은 개인정보일 수 있어 남기지 않는다. 사용자에게 대상을 보여야 하면 서비스가 등록 전에 확인하고 `DUPLICATED`를 직접 던진다.
+- 변환 뒤에도 PostgreSQL 트랜잭션은 이미 실패 상태다. `DUPLICATED`를 잡아서 같은 트랜잭션에서 다른 SQL을 이어 실행하지 않는다.
+- 검토한 대안: web의 `GlobalExceptionHandler`가 Spring `DataIntegrityViolationException`을 처리. 단순하지만 web이 DB 오류를 알아야 하고, 배치·이벤트에서는 변환되지 않는다.
 
 **에러 코드 형식: 이름 코드 (2026-12-16 번호 형식에서 변경)**
 
@@ -144,6 +159,7 @@ throw new SystemException(BaseErrorCode.SERVICE_UNAVAILABLE, e);           // 50
 
 - 헤더 이름 상수는 frmk-core `UserHeaders`에 있다. gateway(Phase 4)도 이 상수를 쓴다.
 - 서비스는 `UserContextHolder.require()` / `requireRole(역할)`로 사용자를 꺼낸다. 없으면 `UNAUTHORIZED`(401), 역할이 없으면 `ACCESS_DENIED`(403).
+- `UserContext`·`UserContextHolder`는 frmk-core(`com.insuranceerp.frmk.core.user`)에 있다. frmk-data가 감사 컬럼을 채울 때 같은 값을 읽기 때문이다(data는 web을 의존할 수 없다, ADR 0007). HTTP 요청은 frmk-web 필터가 채우고, 배치·이벤트 수신은 frmk가 시스템 사용자를 넣는다. `set`/`clear`는 frmk 전용이다 (2026-12-17 frmk-web에서 옮김).
 - `BaseReq.requestUserId`는 본문·쿼리 값을 무시하고 `X-User-Id`로 덮어쓴다. 헤더가 없으면 `null`이다. 다른 사람 ID로 감사 컬럼을 위조하지 못하게 하기 위해서다.
 - 검토한 대안: JWT를 그대로 넘기고 서비스도 서명을 재검증. 내부망이 뚫려도 위조할 수 없지만, ADR 0004(검증은 gateway)를 바꾸고 모든 서비스에 Security 설정이 필요하다.
 - 한계: 서비스를 gateway 없이 직접 호출할 수 있으면 헤더를 위조할 수 있다. 서비스는 내부망에서만 접근 가능하게 둔다(ADR 0004 Consequences, Phase 9 배포 설정).
@@ -177,6 +193,13 @@ throw new SystemException(BaseErrorCode.SERVICE_UNAVAILABLE, e);           // 50
   - 단일 값: 컬럼명 그대로 (`orgCd`)
   - 범위: `strt`/`end` 접두어 (`strtClsnYymm`, `endClsnYymm`)
   - LIKE: `Lk` 접미어 (`orgNmLk`)
+
+**정렬 (`sortBy`)**
+
+- 형식: 필드 이름을 쉼표로 나열하고, 내림차순은 앞에 `-`를 붙인다. 예: `sortBy=-aplyYymm,agentId` → `aply_yymm DESC, agnt_id ASC`. 비어 있으면 기능마다 정한 기본 정렬을 쓴다.
+- 서비스는 frmk-data `SortColumns`에 허용할 필드 → 컬럼과 기본 정렬을 등록하고, `toOrderBy(sortBy)`가 만든 값만 XML의 `ORDER BY ${orderBy}`에 넣는다(`BaseSearchMapper`의 `orderBy` 파라미터, `code.md` §3.1). 허용하지 않은 필드면 `INVALID_INPUT`(400).
+- 이유: `sortBy`는 클라이언트 입력이라 `${sortBy}`로 넣으면 SQL injection이 된다. 정렬은 `#{}`로 바인딩할 수 없어 허용 목록이 유일한 방어다.
+- 검토한 대안: `sortBy=aplyYymm,desc`(Spring Data 형식). 정렬 기준을 여러 개 쓰면 파라미터를 반복해야 한다.
 
 강제 수단: **skill**
 

@@ -1,4 +1,4 @@
-package com.insuranceerp.frmk.core.domain;
+package com.insuranceerp.frmk.core.dto;
 
 /**
  * 등록·수정·비페이징 조회 요청의 부모 (code.md §3.1).

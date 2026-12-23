@@ -15,9 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.insuranceerp.frmk.core.user.UserContextHolder;
 import com.insuranceerp.frmk.core.user.UserHeaders;
 import com.insuranceerp.frmk.web.testapp.TestApplication;
-import com.insuranceerp.frmk.web.user.UserContextHolder;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

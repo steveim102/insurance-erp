@@ -1,6 +1,6 @@
 # 개발 환경 설정
 
-- 상태: 초안 (Phase 3-2 범위. Docker는 이후 추가)
+- 상태: 초안 (Phase 3-2 범위. 로컬 인프라용 Docker Compose는 이후 추가)
 - 일자: 2026-12-14
 - 관련: `02-agent-framework/enforcement.md` §2(hook 구조), §6(검사 스크립트 언어), `03-conventions/git.md` §5(줄바꿈)
 
@@ -14,6 +14,7 @@ clone한 뒤 한 번만 하면 된다. 이 설정이 없으면 컨벤션 검사 
 | Python | 3.9 이상, 외부 패키지 불필요 | `python --version` 또는 `python3 --version` | 검사 스크립트(`tools/checks/`)가 Python이다 (`enforcement.md` §6) |
 | JDK | 21 이상 | `java -version` | 기준 런타임 Java 21 (ADR 0006). 빌드가 검사한다(Enforcer) |
 | Maven | 3.9 이상 | `mvn -v` | 멀티모듈 빌드. 빌드가 검사한다(Enforcer) |
+| Docker | Docker Desktop(Windows) 또는 Docker Engine | `docker info` | frmk-data 테스트가 Testcontainers로 PostgreSQL을 띄운다. 꺼져 있으면 `mvn verify`가 실패한다 |
 
 - Windows: python.org 설치 프로그램에서 **Add python.exe to PATH**를 체크한다. Microsoft Store 별칭(`python` 입력 시 Store가 열림)만 있으면 검사가 건너뛰어진다.
 - Rocky Linux 9: 기본 `python3`(3.9)를 그대로 쓴다.

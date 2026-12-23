@@ -16,11 +16,15 @@
 
 | 모듈 | 내용 | 주요 의존성 |
 |---|---|---|
-| `frmk-core` | `Base*` 도메인·요청 클래스, `BaseErrorCode`, 예외 체계, 금액 유틸 | 최소 (Spring 의존 최소화) |
-| `frmk-web` | 공통 예외 처리기, `traceId`, 사용자 컨텍스트 | core, Spring MVC |
-| `frmk-data` | `BaseMapper`, MyBatis 공통 설정 | core, MyBatis, JDBC |
+| `frmk-core` | `BaseEntity`(엔티티 부모)·`Base*` DTO, `BaseErrorCode`, 예외 체계, 금액 유틸, 사용자 컨텍스트 | 최소 (Spring 의존 최소화) |
+| `frmk-web` | 공통 예외 처리기, `traceId`, 사용자 헤더 → 사용자 컨텍스트 | core, Spring MVC |
+| `frmk-data` | `BaseMapper`·`BaseSearchMapper`, MyBatis 공통 설정, 감사 컬럼, DB 예외 변환 | core, MyBatis, JDBC |
 | `frmk-event` | outbox, 이벤트 봉투, 수신 이력 | core, data, Kafka |
 | `frmk-batch` | Job 실행·이력·재처리 공통 | core, data, Spring Batch |
+
+> 2026-12-17: 사용자 컨텍스트(`UserContext`·`UserContextHolder`)를 web에서 core로 옮겼다. data가 감사 컬럼을 채울 때 필요한데 data는 web을 의존할 수 없고, 배치·이벤트 수신에도 같은 값이 있어야 하기 때문이다. web은 헤더를 읽어 채우는 필터만 가진다 (`api.md` §1.5).
+>
+> 2026-12-17: `BaseDomain`을 `BaseEntity`(`core.entity`)로, `BaseReq`·`BasePageReq`·`BasePageResponse`를 `core.dto`로 나눴다. 엔티티를 API 요청·응답에 그대로 쓰지 않게 패키지로 구분한다 (`code.md` §3.2).
 
 1. **필요한 것만 의존한다**: 앱은 쓰는 모듈만 넣는다. gateway는 core만 쓰고, DB·Kafka 의존성을 끌고 오지 않는다. 쓰지 않는 auto-configuration이 켜지거나 DataSource 설정을 요구하는 문제가 생기지 않는다.
 2. **모듈 경계가 의존 방향을 강제한다**: core는 web·data를 모르고, web은 data를 모른다. 잘못된 방향의 import는 컴파일 오류가 된다. 규칙을 문서가 아니라 build로 강제한다(`enforcement.md` §1).

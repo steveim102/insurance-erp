@@ -54,7 +54,8 @@ services/{서비스}/src/main/resources/db/migration/
 
 | # | 규칙 | 이유 | 강제 수단 |
 |---|---|---|---|
-| 1 | 모든 업무 테이블에 감사 컬럼을 둔다: `frst_cret_user_id`, `frst_cret_dtm`, `last_chng_user_id`, `last_chng_dtm` | `BaseDomain`과 1:1 대응 (`code.md` §3.1) | skill |
+| 1 | 모든 업무 테이블에 감사 컬럼을 둔다: `frst_cret_user_id`, `frst_cret_dtm`, `last_chng_user_id`, `last_chng_dtm` | `BaseEntity`와 1:1 대응 (`code.md` §3.1) | skill |
+| 1-1 | 감사 컬럼 값은 frmk-data가 채운다. insert는 4개, update는 변경자·변경 일시 2개. 넣어 둔 값도 덮어쓴다. update는 엔티티 객체로 넘긴다(키·값만 넘기면 채울 수 없다). 사용자가 없으면 실패한다 | 위조·누락 방지. 누가 바꿨는지 모르는 데이터를 남기지 않는다 | build (frmk-data `AuditInterceptor`) |
 | 2 | 금액·요율은 `numeric(p, s)`만 쓴다. `real`/`double precision` 금지 | 금액 오차 방지 (`code.md` §4) | hook |
 | 3 | 날짜만 필요하면 `date`, 시각까지면 `timestamp`. 연월은 `char(6)` (`yyyyMM`) | 보험 업무는 월 단위 마감이 많다 | skill |
 | 4 | 테이블·컬럼에 **한글 주석**(`comment on`)을 단다 | skill이 주석에서 Validation 메시지·API 문서를 생성한다 | hook (주석 없는 DDL 경고) |

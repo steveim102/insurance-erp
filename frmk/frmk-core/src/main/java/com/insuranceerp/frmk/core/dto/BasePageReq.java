@@ -1,4 +1,4 @@
-package com.insuranceerp.frmk.core.domain;
+package com.insuranceerp.frmk.core.dto;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

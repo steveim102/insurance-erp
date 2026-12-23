@@ -1,4 +1,4 @@
-package com.insuranceerp.frmk.core.domain;
+package com.insuranceerp.frmk.core.dto;
 
 import java.util.List;
 import java.util.Objects;

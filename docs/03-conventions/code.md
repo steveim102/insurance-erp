@@ -21,7 +21,7 @@ com.insuranceerp.{서비스}.{기능}
 ├── AllowanceService.java
 ├── AllowanceMapper.java          (+ resources/.../allowance/AllowanceMapper.xml)
 └── domain/
-    ├── Allowance.java            (도메인)
+    ├── Allowance.java            (엔티티)
     ├── AllowanceReq.java         (조회)
     ├── AllowanceAddReq.java      (등록)
     ├── AllowanceModifyReq.java   (수정)
@@ -35,7 +35,7 @@ com.insuranceerp.{서비스}.{기능}
 | # | 규칙 | 이유 | 강제 수단 |
 |---|---|---|---|
 | 1 | 기능 안에서는 Controller → Service → Mapper 방향으로만 호출한다 | 레이어 책임 분리 | build (ArchUnit) |
-| 2 | 다른 기능은 그 기능의 **Service만** 호출한다. 다른 기능의 Mapper·도메인 내부를 직접 쓰지 않는다 | 기능 우선 구조의 단점(경계가 흐려짐) 완화 | build (ArchUnit) |
+| 2 | 다른 기능은 그 기능의 **Service만** 호출한다. 다른 기능의 Mapper·엔티티 내부를 직접 쓰지 않는다 | 기능 우선 구조의 단점(경계가 흐려짐) 완화 | build (ArchUnit) |
 | 3 | 다른 **서비스**의 코드는 import하지 않는다. 공유 코드는 `frmk`에 둔다 | 서비스 독립 배포 (`service-boundaries.md` §3) | build (Maven 의존성 없음) |
 | 4 | `@Transactional`은 Service에만 선언한다 | Controller·Mapper에서의 트랜잭션 혼선 방지 | build (ArchUnit) |
 
@@ -43,7 +43,7 @@ com.insuranceerp.{서비스}.{기능}
 
 | 역할 | 패턴 | 예 |
 |---|---|---|
-| 도메인 | `[Entity]` (Entity, VO 접미사 쓰지 않음) | `Allowance` |
+| 엔티티 | `[Entity]` (Entity, VO 접미사 쓰지 않음) | `Allowance` |
 | Service / Mapper / Controller | `[Entity]Service` / `[Entity]Mapper` / `[Entity]Controller` | `AllowanceService` |
 | 조회 / 등록 / 수정 요청 | `[Entity]Req` / `[Entity]AddReq` / `[Entity]ModifyReq` | `AllowanceAddReq` |
 | 응답 | `[Entity]Res` — 조인 결과·민감정보 제외가 필요할 때만 | `AllowanceRes` |
@@ -58,11 +58,12 @@ frmk가 서비스에 제공하는 **기본 타입**(상속·구현할 부모, �
 
 | 클래스 | 용도 | 쓰는 곳 |
 |---|---|---|
-| `BaseDomain` | 생성자·수정자·일시 등 감사(audit) 필드 | 도메인이 상속 |
-| `BaseReq` | 등록·수정·비페이징 조회 요청 공통. `requestUserId`(요청자)는 frmk-web이 인증 정보로 채운다 | `[Entity]AddReq`, `[Entity]ModifyReq`가 상속 |
-| `BasePageReq` | `page`(1부터, 기본 1), `pageSize`(기본 20, 최대 1000), `sortBy` | `[Entity]Req`(페이징 조회)가 상속 |
-| `BasePageResponse<T>` | `{content, page, pageSize, totalCount}` | `findPage` 반환 (`api.md` §1.1) |
-| `BaseMapper<T>` | 기본 CRUD(insert/update/delete/select) | `[Entity]Mapper`가 상속 |
+| `BaseEntity` | 생성자·수정자·일시 등 감사(audit) 필드. insert·update 때 frmk-data가 채운다 (`core.entity`) | 엔티티가 상속 |
+| `BaseReq` | (`core.dto`) 등록·수정·비페이징 조회 요청 공통. `requestUserId`(요청자)는 frmk-web이 인증 정보로 채운다 | `[Entity]AddReq`, `[Entity]ModifyReq`가 상속 |
+| `BasePageReq` | (`core.dto`) `page`(1부터, 기본 1), `pageSize`(기본 20, 최대 1000), `sortBy` | `[Entity]Req`(페이징 조회)가 상속 |
+| `BasePageResponse<T>` | (`core.dto`) `{content, page, pageSize, totalCount}` | `findPage` 반환 (`api.md` §1.1) |
+| `BaseMapper<T>` | 기본 CRUD 메서드 이름 고정: `insert`·`update`·`delete`·`selectOne`, 다건 `insertList`·`updateList`·`deleteList`. 키는 엔티티 객체로 받는다. SQL은 frmk가 만들지 않고 `[Entity]Mapper.xml`에 쓴다. 다건은 단건을 한 건씩 부르는 default 메서드라 XML이 필요 없다(한 문장 SQL이 필요하면 Mapper에 다시 선언하고 XML에 쓴다) | `[Entity]Mapper`가 상속 |
+| `BaseSearchMapper<R, S>` | 검색 조회 메서드 이름 고정: `selectList(req, orderBy)`(페이지 무시, 전부)·`selectPage(req, orderBy)`·`selectCount(req)`. `R`은 `BasePageReq`를 상속한 검색 조건, `S`는 한 건 결과(엔티티 또는 조인한 `[Entity]Res`). XML에서 `#{req.필드}`, `ORDER BY ${orderBy}`, `LIMIT #{req.pageSize} OFFSET #{req.offset}`로 쓴다. `BaseMapper`와 따로 둬 결과 타입을 엔티티에 묶지 않는다 (2026-12-18). 검토한 대안: `BaseMapper<T, R>` 하나로 통합(결과가 엔티티로 고정되고, 검색 화면이 없는 Mapper도 `R`을 정해야 한다) | 검색 화면이 있는 `[Entity]Mapper`가 `BaseMapper`와 함께 상속 |
 | `BaseErrorCode` | 공통 에러 코드 enum (`DATA_NOT_FOUND`, `DUPLICATED` 등) | 서비스가 그대로 던짐 (`api.md` §1.2) |
 
 - 이유: 이름만 보고 "frmk가 제공하는 부모"인지 바로 알 수 있고, skill·hook이 `Base*` 상속 여부를 검사하기 쉽다.
@@ -71,6 +72,24 @@ frmk가 서비스에 제공하는 **기본 타입**(상속·구현할 부모, �
 - 서비스 코드에서 새 클래스에 `Base` 접두어를 쓰지 않는다 (frmk 전용).
 
 강제 수단: **build** (ArchUnit: `Base*`는 frmk 패키지에만) + **skill**
+
+### 3.2 엔티티와 DTO
+
+**결정: 테이블에 대응하는 객체는 엔티티(`BaseEntity` 상속), API로 주고받는 객체는 DTO(`Req`/`Res`)로 구분한다. 입력은 항상 DTO로 받고, 출력은 필요할 때만 DTO를 만든다 (2026-12-17).**
+
+| | 엔티티 | DTO |
+|---|---|---|
+| 정체 | 식별자(PK)로 구별되는 업무 대상. 테이블 한 행 | 경계(API·화면)를 넘어 데이터를 나르는 그릇. 식별자 개념이 없다 |
+| 모양을 정하는 것 | 테이블 | 쓰는 쪽(화면, API 계약) |
+| 예 | `Allowance extends BaseEntity` | `AllowanceAddReq extends BaseReq`, `AllowanceRes` |
+| frmk 패키지 | `com.insuranceerp.frmk.core.entity` | `com.insuranceerp.frmk.core.dto` |
+
+- 입력을 DTO로 받는 이유: 요청 본문을 엔티티에 바로 바인딩하면 클라이언트가 상태 코드·계산 금액·감사 컬럼 같은 필드를 넣을 수 있다(mass assignment). 등록·수정마다 필수값이 다르고, 컬럼 이름을 바꿔도 API 계약이 깨지지 않는다.
+- 출력은 엔티티를 그대로 돌려줘도 된다. 조인 결과를 돌려주거나 민감정보를 빼야 할 때만 `[Entity]Res`를 만든다. 클래스와 변환 코드가 끝없이 늘지 않게 하는 절충이다.
+- 엔티티는 JPA `@Entity`가 아니다. MyBatis가 SQL로 읽고 쓴다. `jakarta.persistence`를 쓰지 않는다.
+- 이름: 처음에는 `BaseDomain`(패키지 `core.domain`에 요청·응답 클래스와 함께)이었다. "도메인"은 업무 영역 전체를 뜻해 클래스 종류를 가리키지 못하고, 한 패키지에 엔티티와 DTO가 섞여 있어 바꿨다. 검토한 대안: `BaseDto`(엔티티는 나르는 그릇이 아니라 업무 대상이고, Req/Res와 구분이 사라진다).
+
+강제 수단: **build** (ArchUnit: `jakarta.persistence` 사용 금지, Controller 입력에 엔티티 금지, 3-7) + **skill**
 
 ## 4. 금액 규칙 (보험 품질 핵심)
 

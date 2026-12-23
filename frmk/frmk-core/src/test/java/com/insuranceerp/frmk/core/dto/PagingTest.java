@@ -1,4 +1,4 @@
-package com.insuranceerp.frmk.core.domain;
+package com.insuranceerp.frmk.core.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

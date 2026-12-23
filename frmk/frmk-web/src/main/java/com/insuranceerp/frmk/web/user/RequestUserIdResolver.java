@@ -1,6 +1,8 @@
 package com.insuranceerp.frmk.web.user;
 
-import com.insuranceerp.frmk.core.domain.BaseReq;
+import com.insuranceerp.frmk.core.dto.BaseReq;
+import com.insuranceerp.frmk.core.user.UserContext;
+import com.insuranceerp.frmk.core.user.UserContextHolder;
 import java.util.Collection;
 import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.support.WebDataBinderFactory;
