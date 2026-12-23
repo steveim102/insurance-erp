@@ -44,7 +44,7 @@ services/{서비스}/src/main/resources/db/migration/
 | 시퀀스 | `s_{테이블 이름}` | `s_allowance` |
 | PK (일련번호) | `{테이블 약어}_sqno` | `alwn_sqno` |
 | **사본 테이블** | `t_ext_{원본 서비스 약어}_{이름}` | `t_ext_org_grade_history` |
-| 이벤트 테이블 | outbox `t_outbox`, 수신 이력 `t_event_received` (frmk 제공) | |
+| 이벤트 테이블 | outbox `t_outbox`, 수신 이력 `t_event_received` (DDL 원본은 frmk-event 제공, 서비스 migration으로 생성. ADR 0008) | |
 
 - **사본 테이블**은 다른 서비스가 소유한 데이터를 이벤트로 받아 둔 것이다 (`communication.md` §2). `ext_` 접두어가 붙은 테이블은 이벤트 수신 코드만 쓰고, 업무 코드는 읽기만 한다.
 

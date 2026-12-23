@@ -30,7 +30,7 @@
 | `batch` | batch-scheduler | Quartz 테이블, Job 실행 이력 |
 
 - 각 `{도메인}-batch-worker`는 **자기 도메인 스키마**를 쓴다 (worker는 그 도메인의 일부).
-- Outbox 테이블과 이벤트 수신 이력(멱등 처리용) 테이블은 각 스키마 안에 둔다.
+- Outbox 테이블과 이벤트 수신 이력(멱등 처리용) 테이블은 각 스키마 안에 둔다. DDL 원본은 frmk-event가 제공하고, 서비스가 자기 migration으로 만든다 (ADR 0008).
 
 ## 3. 규칙
 

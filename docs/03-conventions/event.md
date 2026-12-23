@@ -2,7 +2,7 @@
 
 - 상태: 초안
 - 일자: 2026-12-08
-- 관련: `01-architecture/communication.md`, ADR 0005(Kafka), `db.md`
+- 관련: `01-architecture/communication.md`, ADR 0005(Kafka), ADR 0008(발행·수신 방식), `db.md`
 
 > 강제 수단: **build** / **hook** / **skill** / **CLAUDE.md** (`code.md` 참고)
 
@@ -57,3 +57,15 @@
 | 6 | 호환이 깨지는 변경이 필요하면 `schemaVersion`을 올리고 새 토픽(`.v2`)으로 함께 발행한다 | 기존 수신 측을 보호한다 | CLAUDE.md + ADR |
 | 7 | 이벤트 코드는 서비스끼리 공유하지 않는다. 발행 서비스는 **계약 파일**(JSON Schema)을 `src/main/resources/events/`에 두고, 수신 서비스는 자기 DTO를 만든다 | `code.md` 규칙 3 (다른 서비스 import 금지) | build (계약 테스트: 수신 DTO가 계약 파일과 맞는지) |
 | 8 | 발행은 Outbox로만 한다 (Kafka에 직접 보내지 않는다) | DB 저장과 발행의 원자성 (`communication.md` §4) | build (ArchUnit: `KafkaTemplate` 직접 사용 금지) |
+
+## 4. 발행·수신 처리 (frmk-event)
+
+방식과 이유는 ADR 0008에 있다. 서비스 개발자가 지킬 것만 적는다.
+
+| # | 규칙 | 이유 | 강제 수단 |
+|---|---|---|---|
+| 1 | `t_outbox`·`t_event_received`는 frmk-event의 DDL 원본으로 자기 migration에 만든다 | 스키마는 서비스가 소유한다 | build (frmk 기동 검사) |
+| 2 | outbox 저장은 업무 데이터 변경과 **같은 트랜잭션** 안에서 한다 | 따로 커밋하면 Outbox를 쓰는 의미가 없다 | build (frmk가 트랜잭션 밖 호출을 실패시킴) |
+| 3 | 수신 처리에서 `eventId` 중복 검사를 직접 하지 않는다 | frmk가 업무 처리와 한 트랜잭션으로 멱등을 보장한다 | CLAUDE.md |
+| 4 | 수신 처리는 같은 이벤트를 다시 처리해도 결과가 같게 쓴다 (사본은 적용일자 이력으로 저장) | DLT 재처리로 순서가 바뀌어 들어올 수 있다 | skill + reviewer |
+| 5 | 월말 배치 Job은 시작 전에 수신 실패 건(`t_event_received` 실패 상태)이 0인지 확인한다 | DLT로 빠진 이벤트를 빠뜨린 채 계산하지 않는다 | frmk-batch (Phase 6) |

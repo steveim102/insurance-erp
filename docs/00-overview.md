@@ -1,6 +1,6 @@
 # insurance-erp 기획서 (Overview)
 
-> 문서 버전: v0.12 · 작성일: 2026-11-16 · 수정일: 2026-12-15 · 작성: AA
+> 문서 버전: v0.13 · 작성일: 2026-11-16 · 수정일: 2026-12-23 · 작성: AA
 > 상태: 🟢 확정
 
 ---
@@ -155,7 +155,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 | **인증 분리** | auth-service가 토큰을 발급하고, gateway가 검증한다. 도메인 서비스는 전달된 사용자 컨텍스트만 신뢰. auth-service는 Spring Authorization Server | ✅ ADR 0004 |
 | **배치 분리** | 스케줄러(중앙 1개)와 실행(worker)을 분리. worker는 도메인별로 둔다 | ✅ ADR 0002 |
 | 데이터 소유 | PostgreSQL 1대 + 서비스별 스키마·계정 분리, 타 서비스 테이블 직접 조인 금지 | ✅ `01-architecture/data.md` |
-| 서비스 간 통신 | 동기는 REST(화면 즉시 응답), 비동기는 이벤트(사본 갱신·배치). 브로커는 Kafka | ✅ ADR 0005, `01-architecture/communication.md` |
+| 서비스 간 통신 | 동기는 REST(화면 즉시 응답), 비동기는 이벤트(사본 갱신·배치). 브로커는 Kafka. 발행은 outbox 폴링, 수신 실패는 DLT | ✅ ADR 0005·0008, `01-architecture/communication.md` |
 | 저장소 구조 | 모노레포 (AI 에이전트 설정 공유, frmk 멀티모듈, 서비스 간 작업 PR 1개) | ✅ ADR 0001 |
 
 ### 5.2 기술 스택 (초안)
@@ -167,7 +167,7 @@ as-is 레거시 `gaplus-u2l`(Spring MVC + iBATIS)을 to-be(Java 21 / Spring Boot
 | 영속성 | MyBatis (XML), PostgreSQL | workspace 컨벤션 계승 |
 | 인증 | Spring Authorization Server (OAuth2/OIDC), gateway에서 JWT 검증 | ADR 0004 |
 | 배치 | Spring Batch, Quartz | ADR 대상 |
-| 캐시/메시징 | Redis, Kafka (KRaft) | 메시징은 ADR 0005, 캐시는 ADR 대상 |
+| 캐시/메시징 | Redis, Kafka (KRaft) | 메시징은 ADR 0005, 발행·수신 방식은 ADR 0008, 캐시는 ADR 대상 |
 | 빌드 | Maven (멀티모듈) | workspace와 동일. 부모 POM `frmk/frmk-parent` (ADR 0007) |
 | 로컬 환경 | Docker Compose + 환경변수 | ADR 0003 |
 | 운영 환경 | Rocky Linux 서버 여러 대 + Docker | ADR 0003 |
@@ -291,3 +291,4 @@ C:\mywork\insurance-erp\
 | v0.10 | 2026-12-11 | 런타임 기준 버전 결정(Java 21, Spring Boot 4.1.x, Spring Cloud 2025.1.x, ADR 0006) |
 | v0.11 | 2026-12-14 | CLAUDE.md 계층 결정(루트 + 영역별, `enforcement.md` §4.1)과 AI 구성요소 문서(`02-agent-framework/components/`) 이력 추가, L0 설명을 영역별 `CLAUDE.md`로 정정, 업그레이드 대상에 Spring Cloud 2026.0 명시 |
 | v0.12 | 2026-12-15 | frmk 모듈 구성(core/web/data/event/batch)과 부모 POM 위치(`frmk/frmk-parent`) 결정(ADR 0007) |
+| v0.13 | 2026-12-23 | 이벤트 발행·수신 방식 결정(outbox 폴링 + advisory lock, 재시도 후 DLT, 테이블은 서비스 migration, ADR 0008) |
